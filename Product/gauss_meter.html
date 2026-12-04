@@ -4,14 +4,16 @@
   <meta charset="UTF-8" />
   <title>USB 3D Gauss Meter | light655</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:400,400i,600,600i%7CSource+Code+Pro:400,400i,600" />
-  <link rel="stylesheet" href="/static/m-dark.css" />
-  <link rel="canonical" href="/Product/gauss_meter.html" />
+  <link rel="stylesheet" href="https://light655.github.io/static/m-dark.css" />
+  <link rel="canonical" href="https://light655.github.io/Product/gauss_meter.html" />
+  <link href="https://light655.github.io/feeds/all.atom.xml" type="application/atom+xml" rel="alternate" title="light655" />
+  <link href="https://light655.github.io/feeds/product.atom.xml" type="application/atom+xml" rel="alternate" title="light655 | Product" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#cb4b16" />
   <meta property="og:site_name" content="light655" />
   <meta property="og:title" content="USB 3D Gauss Meter" />
   <meta name="twitter:title" content="USB 3D Gauss Meter" />
-  <meta property="og:url" content="/Product/gauss_meter.html" />
+  <meta property="og:url" content="https://light655.github.io/Product/gauss_meter.html" />
   <meta property="og:description" content="A USB 3D-Gauss Meter based on Texas Instrument&#39;s TMAG5170 Hall Sensor." />
   <meta name="twitter:description" content="A USB 3D-Gauss Meter based on Texas Instrument&#39;s TMAG5170 Hall Sensor." />
   <meta name="twitter:card" content="summary" />
@@ -22,18 +24,18 @@
 <header><nav id="navigation">
   <div class="m-container">
     <div class="m-row">
-      <a href="/" id="m-navbar-brand" class="m-col-t-9 m-col-m-none m-left-m">light655</a>
+      <a href="https://light655.github.io/" id="m-navbar-brand" class="m-col-t-9 m-col-m-none m-left-m">light655</a>
       <a id="m-navbar-show" href="#navigation" title="Show navigation" class="m-col-t-3 m-hide-m m-text-right"></a>
       <a id="m-navbar-hide" href="#" title="Hide navigation" class="m-col-t-3 m-hide-m m-text-right"></a>
       <div id="m-navbar-collapse" class="m-col-t-12 m-show-m m-col-m-none m-right-m">
         <div class="m-row">
           <ol class="m-col-t-6 m-col-m-none">
-            <li><a href="/blab.html">Blab</a></li>
-            <li><a href="/Blog/">Blog</a></li>
+            <li><a href="https://light655.github.io/blab.html">Blab</a></li>
+            <li><a href="https://light655.github.io/Blog/">Blog</a></li>
           </ol>
           <ol class="m-col-t-6 m-col-m-none" start="3">
-            <li><a href="/docs/">Documentation</a></li>
-            <li><a href="/Product/">Product</a></li>
+            <li><a href="https://light655.github.io/docs/">Documentation</a></li>
+            <li><a href="https://light655.github.io/Product/">Product</a></li>
           </ol>
         </div>
       </div>
@@ -45,7 +47,7 @@
   <div class="m-row">
     <article class="m-col-m-10 m-nopadb">
       <header>
-        <h1><a href="/Product/gauss_meter.html" rel="bookmark" title="Permalink to USB 3D Gauss Meter">
+        <h1><a href="https://light655.github.io/Product/gauss_meter.html" rel="bookmark" title="Permalink to USB 3D Gauss Meter">
           <time class="m-date" datetime="2026-03-26T00:00:00+08:00">
             Mar <span class="m-date-day">26</span> 2026
           </time>
@@ -59,7 +61,7 @@ The Gauss Meter is powered by an STM32, which sends the measured data through US
 There is a Python GUI client to show and log the measurements on your computer screen.
 All of the hardware design, firmware and Python client source code are available on <a href="https://github.com/light655/USB-3D-Gauss-Meter/">Github</a>.
 A setup and demo video is available <a href="https://www.youtube.com/watch?v=kCA1quN0qew">here</a>.</p>
-<img class="m-image" src="/data/gauss_meter/cover_new.webp" />
+<img class="m-image" src="https://light655.github.io/data/gauss_meter/cover_new.webp" />
 <section id="python-gui-client-setup">
 <h2>Python GUI client setup</h2>
 <section id="for-users-with-python-installed-on-their-computers">
@@ -89,14 +91,14 @@ Run this file to run the Python GUI client.</p>
 The USB 3D Gauss Meter should show up as STM32 Virtual ComPort.
 Next, you can select the measurement range.
 There are three options: 75mT, 150mT and 300mT.</p>
-<img class="m-image" src="/data/gauss_meter/python_client.webp" />
+<img class="m-image" src="https://light655.github.io/data/gauss_meter/python_client.webp" />
 <p>If you want to log to measured data, please check the &quot;Save results&quot; checkbox and select a file to save to.
 By default, logging will stop after 1000 samples are taken.
 If you want longer logging length, you can enter the number of samples that you wish to log.
 There is no limitation to the number of logged samples, as long as your hard drive can fit the data.
 Next, select a sampling rate.
 In the current version, the maximum logging sampling rate is 2500 samples per second.</p>
-<img class="m-image" src="/data/gauss_meter/logged_data.webp" />
+<img class="m-image" src="https://light655.github.io/data/gauss_meter/logged_data.webp" />
 <p>In logging mode, the program will produce a CSV file.
 There are four columns in the CSV file: time and magnetic field on the three axes.
 The units are microseconds (us) and millitesla (mT) for time and magnetic field, respectively.</p>
@@ -122,7 +124,7 @@ You can use any SWD compatible debug probes, such as Raspberry Pi Picoprobe to p
 The SWD headers are arranged in a zigzag footprint.
 This way, you can insert pin headers without soldering.</p>
 <figure class="m-figure">
-<img src="/data/gauss_meter/upload_setup.webp" />
+<img src="https://light655.github.io/data/gauss_meter/upload_setup.webp" />
 <figcaption>The connection for uploading firmware to the STM32 on the USB 3D Gauss Meter.<div class="m-figure-description">
 In my setup, I used a Raspberry Pi Pico 2 with the Picoprobe firmware to upload the compiled binaries to the STM32.
 I power the USB 3D Gauss Meter from the USB type C port, so the 3.3V pin on the debug headers is not connected.</div>
@@ -134,7 +136,7 @@ I suspect this is due to the use of C++ in the firmware.</p>
 <section id="downloads">
 <h2>Downloads</h2>
 <ul>
-<li><a href="/data/gauss_meter/gauss_meter_datasheet.pdf">Datasheet</a></li>
+<li><a href="https://light655.github.io/data/gauss_meter/gauss_meter_datasheet.pdf">Datasheet</a></li>
 </ul>
 </section>
 <section id="links">
@@ -145,50 +147,50 @@ I suspect this is due to the use of C++ in the firmware.</p>
 <p class="m-text-center"><a href="https://www.tindie.com/products/42058/?ref=offsite_badges&amp;utm_source=sellers_light655&amp;utm_medium=badges&amp;utm_campaign=badge_medium" data-goatcounter-click="tindie-gauss_meter"><img src="https://static.tindie.com/badges/tindie-mediums.png" alt="I sell on Tindie" width="150" height="78"></a></p></section>
 <!-- /content -->
       <footer>
-        <p>Posted by <a href="/author/liang-yu-chen.html">Liang-Yu Chen</a> on <time datetime="2026-03-26T00:00:00+08:00">Thu 26 March 2026</time> in <a href="/Product/">Product</a>. <span class="m-label m-success">updated <time datetime="2026-11-15T00:00:00+08:00">Sun 15 November 2026</time></span> Tags: <a href="/tag/hall-sensor.html">Hall Sensor</a>, <a href="/tag/tmag5170.html">TMAG5170</a>, <a href="/tag/gauss-meter.html">Gauss Meter</a>.</p>
+        <p>Posted by <a href="https://light655.github.io/author/liang-yu-chen.html">Liang-Yu Chen</a> on <time datetime="2026-03-26T00:00:00+08:00">Thu 26 March 2026</time> in <a href="https://light655.github.io/Product/">Product</a>. <span class="m-label m-success">updated <time datetime="2026-11-15T00:00:00+08:00">Sun 15 November 2026</time></span> Tags: <a href="https://light655.github.io/tag/hall-sensor.html">Hall Sensor</a>, <a href="https://light655.github.io/tag/tmag5170.html">TMAG5170</a>, <a href="https://light655.github.io/tag/gauss-meter.html">Gauss Meter</a>.</p>
       </footer>
     </article>
 <!--     <nav class="m-navpanel m-col-m-2">
       <h3>Categories</h3>
       <ol class="m-block-bar-m">
-        <li><a href="/Blog/">Blog</a></li>
-        <li><a href="/Product/">Product</a></li>
+        <li><a href="https://light655.github.io/Blog/">Blog</a></li>
+        <li><a href="https://light655.github.io/Product/">Product</a></li>
       </ol>
       <h3>Tag cloud</h3>
       <ul class="m-tagcloud">
-        <li class="m-tag-2"><a href="/tag/8-bit.html">8-bit</a></li>
-        <li class="m-tag-2"><a href="/tag/adc.html">ADC</a></li>
-        <li class="m-tag-2"><a href="/tag/ads1115.html">ADS1115</a></li>
-        <li class="m-tag-3"><a href="/tag/arduino.html">Arduino</a></li>
-        <li class="m-tag-5"><a href="/tag/breadboard.html">Breadboard</a></li>
-        <li class="m-tag-2"><a href="/tag/display.html">Display</a></li>
-        <li class="m-tag-2"><a href="/tag/drv8825.html">DRV8825</a></li>
-        <li class="m-tag-2"><a href="/tag/efuse.html">eFuse</a></li>
-        <li class="m-tag-2"><a href="/tag/flash.html">Flash</a></li>
-        <li class="m-tag-2"><a href="/tag/fpga.html">FPGA</a></li>
-        <li class="m-tag-2"><a href="/tag/gauss-meter.html">Gauss Meter</a></li>
-        <li class="m-tag-2"><a href="/tag/hall-effect.html">Hall Effect</a></li>
-        <li class="m-tag-2"><a href="/tag/hall-sensor.html">Hall Sensor</a></li>
-        <li class="m-tag-2"><a href="/tag/hexadecimal.html">Hexadecimal</a></li>
-        <li class="m-tag-2"><a href="/tag/kicad.html">Kicad</a></li>
-        <li class="m-tag-2"><a href="/tag/openocd.html">OpenOCD</a></li>
-        <li class="m-tag-2"><a href="/tag/overcurrent-protection.html">Overcurrent Protection</a></li>
-        <li class="m-tag-2"><a href="/tag/pmod.html">PMOD</a></li>
-        <li class="m-tag-2"><a href="/tag/power-supply.html">Power Supply</a></li>
-        <li class="m-tag-2"><a href="/tag/raspberry-pi-pico.html">Raspberry Pi Pico</a></li>
-        <li class="m-tag-2"><a href="/tag/register.html">Register</a></li>
-        <li class="m-tag-2"><a href="/tag/rp2040.html">RP2040</a></li>
-        <li class="m-tag-2"><a href="/tag/rp2350.html">RP2350</a></li>
-        <li class="m-tag-2"><a href="/tag/sensor.html">Sensor</a></li>
-        <li class="m-tag-2"><a href="/tag/serial-wire-debug.html">Serial Wire Debug</a></li>
-        <li class="m-tag-2"><a href="/tag/simulation.html">Simulation</a></li>
-        <li class="m-tag-2"><a href="/tag/spice.html">SPICE</a></li>
-        <li class="m-tag-2"><a href="/tag/st7735.html">ST7735</a></li>
-        <li class="m-tag-2"><a href="/tag/stepper-motor.html">Stepper Motor</a></li>
-        <li class="m-tag-4"><a href="/tag/stm32.html">STM32</a></li>
-        <li class="m-tag-2"><a href="/tag/swd.html">SWD</a></li>
-        <li class="m-tag-2"><a href="/tag/timer.html">Timer</a></li>
-        <li class="m-tag-3"><a href="/tag/tmag5170.html">TMAG5170</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/8-bit.html">8-bit</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/adc.html">ADC</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/ads1115.html">ADS1115</a></li>
+        <li class="m-tag-3"><a href="https://light655.github.io/tag/arduino.html">Arduino</a></li>
+        <li class="m-tag-5"><a href="https://light655.github.io/tag/breadboard.html">Breadboard</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/display.html">Display</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/drv8825.html">DRV8825</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/efuse.html">eFuse</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/flash.html">Flash</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/fpga.html">FPGA</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/gauss-meter.html">Gauss Meter</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/hall-effect.html">Hall Effect</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/hall-sensor.html">Hall Sensor</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/hexadecimal.html">Hexadecimal</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/kicad.html">Kicad</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/openocd.html">OpenOCD</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/overcurrent-protection.html">Overcurrent Protection</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/pmod.html">PMOD</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/power-supply.html">Power Supply</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/raspberry-pi-pico.html">Raspberry Pi Pico</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/register.html">Register</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/rp2040.html">RP2040</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/rp2350.html">RP2350</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/sensor.html">Sensor</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/serial-wire-debug.html">Serial Wire Debug</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/simulation.html">Simulation</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/spice.html">SPICE</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/st7735.html">ST7735</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/stepper-motor.html">Stepper Motor</a></li>
+        <li class="m-tag-4"><a href="https://light655.github.io/tag/stm32.html">STM32</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/swd.html">SWD</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/timer.html">Timer</a></li>
+        <li class="m-tag-3"><a href="https://light655.github.io/tag/tmag5170.html">TMAG5170</a></li>
       </ul>
     </nav>
   </div>

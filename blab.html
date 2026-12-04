@@ -4,14 +4,15 @@
   <meta charset="UTF-8" />
   <title>Blab | light655</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:400,400i,600,600i%7CSource+Code+Pro:400,400i,600" />
-  <link rel="stylesheet" href="/static/m-dark.css" />
-  <link rel="canonical" href="/" />
+  <link rel="stylesheet" href="https://light655.github.io/static/m-dark.css" />
+  <link rel="canonical" href="https://light655.github.io/" />
+  <link href="https://light655.github.io/feeds/all.atom.xml" type="application/atom+xml" rel="alternate" title="light655" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#cb4b16" />
   <meta property="og:site_name" content="light655" />
   <meta property="og:title" content="Blab" />
   <meta name="twitter:title" content="Blab" />
-  <meta property="og:url" content="/" />
+  <meta property="og:url" content="https://light655.github.io/" />
   <meta property="og:description" content="This is the place where I document things worth writing down but not long enough to make a blog post. (2026/01/14) When I was converting my website into the new format, I found that the test I conducted on the 74HC595 was flawed. There are two problems with …" />
   <meta name="twitter:description" content="This is the place where I document things worth writing down but not long enough to make a blog post. (2026/01/14) When I was converting my website into the new format, I found that the test I conducted on the 74HC595 was flawed. There are two problems with …" />
   <meta name="twitter:card" content="summary" />
@@ -22,18 +23,18 @@
 <header><nav id="navigation">
   <div class="m-container">
     <div class="m-row">
-      <a href="/" id="m-navbar-brand" class="m-col-t-9 m-col-m-none m-left-m">light655</a>
+      <a href="https://light655.github.io/" id="m-navbar-brand" class="m-col-t-9 m-col-m-none m-left-m">light655</a>
       <a id="m-navbar-show" href="#navigation" title="Show navigation" class="m-col-t-3 m-hide-m m-text-right"></a>
       <a id="m-navbar-hide" href="#" title="Hide navigation" class="m-col-t-3 m-hide-m m-text-right"></a>
       <div id="m-navbar-collapse" class="m-col-t-12 m-show-m m-col-m-none m-right-m">
         <div class="m-row">
           <ol class="m-col-t-6 m-col-m-none">
-            <li><a href="/blab.html" id="m-navbar-current">Blab</a></li>
-            <li><a href="/Blog/">Blog</a></li>
+            <li><a href="https://light655.github.io/blab.html" id="m-navbar-current">Blab</a></li>
+            <li><a href="https://light655.github.io/Blog/">Blog</a></li>
           </ol>
           <ol class="m-col-t-6 m-col-m-none" start="3">
-            <li><a href="/docs/">Documentation</a></li>
-            <li><a href="/Product/">Product</a></li>
+            <li><a href="https://light655.github.io/docs/">Documentation</a></li>
+            <li><a href="https://light655.github.io/Product/">Product</a></li>
           </ol>
         </div>
       </div>
@@ -66,7 +67,7 @@ because it will introduce current flow through this black wire and thus the seco
 This means that the Kelvin connection I made is basically useless.
 However, with the 10Ω resistance during testing, Kelvin connection is probably overkill in the first place.
 Therefore, the test result is still pretty accurate (<em>as long as you are only using one of the output</em>).</p>
-<img class="m-image" src="/data/74hc595-testing/74hc595-testing-breadboard-annotated.jpg" />
+<img class="m-image" src="https://light655.github.io/data/74hc595-testing/74hc595-testing-breadboard-annotated.jpg" />
 <p>I am planning on doing a test with all 8 outputs loaded, stay tuned!</p>
 </section>
 <hr />
@@ -263,7 +264,7 @@ So, I decided to measure the slew rate of the opamp.</p>
 <p>I connect the opamp as a voltage follower and powered it with ±15V.
 I feed the input with a 1kHz, 1Vpp square wave from my Analog Discovery 3 and measured the output.
 It turns out instead of the 13V/us on the datasheet, I got 0.58V/us.</p>
-<img class="m-image" src="/data/fake_tl082/fake_tl082.webp" />
+<img class="m-image" src="https://light655.github.io/data/fake_tl082/fake_tl082.webp" />
 <p>The <a href="https://www.eevblog.com/forum/projects/counterfeit-tl082/">folks on EEVblog forum</a> figured out that it should be an LM358 disguised as a TL082.
 I never thought I would be scammed by such a jellybean part.
 Now, I need to buy a proper high slew rate opamp.</p>

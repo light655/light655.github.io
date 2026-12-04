@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom"><title>light655 - Product</title><link href="https://light655.github.io/" rel="alternate"></link><link href="https://light655.github.io/feeds/product.atom.xml" rel="self"></link><id>https://light655.github.io/</id><updated>2026-11-15T00:00:00+08:00</updated><entry><title>USB 3D Gauss Meter</title><link href="https://light655.github.io/Product/gauss_meter.html" rel="alternate"></link><published>2026-03-26T00:00:00+08:00</published><updated>2026-11-15T00:00:00+08:00</updated><author><name>Liang-Yu Chen</name></author><id>tag:light655.github.io,2026-03-26:/Product/gauss_meter.html</id><summary type="html">&lt;p&gt;A USB 3D-Gauss Meter based on Texas Instrument's TMAG5170 Hall Sensor.&lt;/p&gt;
+</summary><content type="html">&lt;p&gt;This project is a USB 3D-Gauss Meter based on Texas Instrument's TMAG5170 Hall Sensor.
+The Gauss Meter is powered by an STM32, which sends the measured data through USB.
+There is a Python GUI client to show and log the measurements on your computer screen.
+All of the hardware design, firmware and Python client source code are available on &lt;a href="https://github.com/light655/USB-3D-Gauss-Meter/"&gt;Github&lt;/a&gt;.
+A setup and demo video is available &lt;a href="https://www.youtube.com/watch?v=kCA1quN0qew"&gt;here&lt;/a&gt;.&lt;/p&gt;
+&lt;img class="m-image" src="https://light655.github.io/data/gauss_meter/cover_new.webp" /&gt;
+&lt;section id="python-gui-client-setup"&gt;
+&lt;h2&gt;Python GUI client setup&lt;/h2&gt;
+&lt;section id="for-users-with-python-installed-on-their-computers"&gt;
+&lt;h3&gt;For users with Python installed on their computers:&lt;/h3&gt;
+&lt;p&gt;The Python script of the Python GUI client can be downloaded from the &lt;a href="https://github.com/light655/USB-3D-Gauss-Meter/releases/tag/v2.0.0"&gt;Github Release Page&lt;/a&gt;.
+The &lt;code class="m-code"&gt;gauss-meter-python-gui-client-v2.0.0.zip&lt;/code&gt; file contains the Python script and the list of required packages.
+This is intended for users who have Python already installed on their computers.&lt;/p&gt;
+&lt;p&gt;The Python GUI client requires Pyside6 and pyserial packages to run.
+You can install them with pip.&lt;/p&gt;
+&lt;pre class="m-code"&gt;pip3&lt;span class="w"&gt; &lt;/span&gt;install&lt;span class="w"&gt; &lt;/span&gt;-r&lt;span class="w"&gt; &lt;/span&gt;requirements.txt&lt;/pre&gt;
+&lt;p&gt;Then, you can run the Python script to start the GUI client.&lt;/p&gt;
+&lt;pre class="m-code"&gt;python3&lt;span class="w"&gt; &lt;/span&gt;gauss-meter-v2.py&lt;/pre&gt;
+&lt;/section&gt;
+&lt;section id="for-windows-users-without-python"&gt;
+&lt;h3&gt;For Windows users without Python:&lt;/h3&gt;
+&lt;p&gt;I compiled the Python GUI client with &lt;a href="https://nuitka.net/"&gt;Nuitka&lt;/a&gt; for Windows x86 systems.
+The compiled binaries can be downloaded from the &lt;a href="https://github.com/light655/USB-3D-Gauss-Meter/releases/tag/v2.0.0"&gt;Github Release Page&lt;/a&gt;.
+The &lt;code class="m-code"&gt;gauss-meter-windows-compiled-v2.0.0.zip&lt;/code&gt; file contains the compiled binaries for Windows x86 systems.
+This is intended for users who does not have Python on their computers.&lt;/p&gt;
+&lt;p&gt;Unzip the downloaded file and you can find &lt;code class="m-code"&gt;gauss-meter-v2.exe&lt;/code&gt;.
+Run this file to run the Python GUI client.&lt;/p&gt;
+&lt;/section&gt;
+&lt;/section&gt;
+&lt;section id="python-gui-client-usage"&gt;
+&lt;h2&gt;Python GUI client usage&lt;/h2&gt;
+&lt;p&gt;First, select the serial device.
+The USB 3D Gauss Meter should show up as STM32 Virtual ComPort.
+Next, you can select the measurement range.
+There are three options: 75mT, 150mT and 300mT.&lt;/p&gt;
+&lt;img class="m-image" src="https://light655.github.io/data/gauss_meter/python_client.webp" /&gt;
+&lt;p&gt;If you want to log to measured data, please check the &amp;quot;Save results&amp;quot; checkbox and select a file to save to.
+By default, logging will stop after 1000 samples are taken.
+If you want longer logging length, you can enter the number of samples that you wish to log.
+There is no limitation to the number of logged samples, as long as your hard drive can fit the data.
+Next, select a sampling rate.
+In the current version, the maximum logging sampling rate is 2500 samples per second.&lt;/p&gt;
+&lt;img class="m-image" src="https://light655.github.io/data/gauss_meter/logged_data.webp" /&gt;
+&lt;p&gt;In logging mode, the program will produce a CSV file.
+There are four columns in the CSV file: time and magnetic field on the three axes.
+The units are microseconds (us) and millitesla (mT) for time and magnetic field, respectively.&lt;/p&gt;
+&lt;aside class="m-note m-danger"&gt;
+&lt;h3&gt;Warning&lt;/h3&gt;
+&lt;p&gt;The selected sampling rate is only an estimation.
+Slight difference in sampling rate is expected due to device variation of the TMAG5170 Hall sensor.
+Please use the timestamp provided by the logging firmware for more precise timing.&lt;/p&gt;
+&lt;/aside&gt;
+&lt;p&gt;To start logging or just displaying measured magnetic field on the screen, click the &amp;quot;Start&amp;quot; button.
+The program will stop logging when the set number of measurements is reached.
+In display mode, the TMAG5170 is set to 32x averaging mode and a measurement is taken around every 0.5 seconds.
+To force stop and change settings, you can click the &amp;quot;Reset&amp;quot; button.&lt;/p&gt;
+&lt;/section&gt;
+&lt;section id="stm32-firmware"&gt;
+&lt;h2&gt;STM32 firmware&lt;/h2&gt;
+&lt;p&gt;There are two versions of firmware currently.
+Please use version two firmware with version two Python client.
+The USB 3D Gauss Meter is loaded with the version two firmware when shipped.
+You need not flash it yourself.&lt;/p&gt;
+&lt;p&gt;However, if you decide to hack around with the firmware (you are very welcomed to do so), you can upload it via the SWD headers.
+You can use any SWD compatible debug probes, such as Raspberry Pi Picoprobe to program the STM32.
+The SWD headers are arranged in a zigzag footprint.
+This way, you can insert pin headers without soldering.&lt;/p&gt;
+&lt;figure class="m-figure"&gt;
+&lt;img src="https://light655.github.io/data/gauss_meter/upload_setup.webp" /&gt;
+&lt;figcaption&gt;The connection for uploading firmware to the STM32 on the USB 3D Gauss Meter.&lt;div class="m-figure-description"&gt;
+In my setup, I used a Raspberry Pi Pico 2 with the Picoprobe firmware to upload the compiled binaries to the STM32.
+I power the USB 3D Gauss Meter from the USB type C port, so the 3.3V pin on the debug headers is not connected.&lt;/div&gt;
+&lt;/figcaption&gt;
+&lt;/figure&gt;
+&lt;p&gt;The current firmware cannot run at the maximum speed of the TMAG5170 Hall effect sensor.
+I suspect this is due to the use of C++ in the firmware.&lt;/p&gt;
+&lt;/section&gt;
+&lt;section id="downloads"&gt;
+&lt;h2&gt;Downloads&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a href="https://light655.github.io/data/gauss_meter/gauss_meter_datasheet.pdf"&gt;Datasheet&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/section&gt;
+&lt;section id="links"&gt;
+&lt;h2&gt;Links&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a href="https://github.com/light655/USB-3D-Gauss-Meter/"&gt;Github repository containing the hardware design, STM32 firmware and Python client.&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p class="m-text-center"&gt;&lt;a href="https://www.tindie.com/products/42058/?ref=offsite_badges&amp;amp;utm_source=sellers_light655&amp;amp;utm_medium=badges&amp;amp;utm_campaign=badge_medium" data-goatcounter-click="tindie-gauss_meter"&gt;&lt;img src="https://static.tindie.com/badges/tindie-mediums.png" alt="I sell on Tindie" width="150" height="78"&gt;&lt;/a&gt;&lt;/p&gt;&lt;/section&gt;
+</content><category term="Product"></category><category term="Hall Sensor"></category><category term="TMAG5170"></category><category term="Gauss Meter"></category></entry><entry><title>TPS25200 eFuse Module</title><link href="https://light655.github.io/Product/eFuse.html" rel="alternate"></link><published>2025-04-30T00:00:00+08:00</published><updated>2026-01-16T00:00:00+08:00</updated><author><name>Liang-Yu Chen</name></author><id>tag:light655.github.io,2025-04-30:/Product/eFuse.html</id><summary type="html">&lt;p&gt;An electronic, re-settable fuse module to protect your circuit from drawing too much current.&lt;/p&gt;
+</summary><content type="html">&lt;img class="m-image" src="https://light655.github.io/data/eFuse/eFuse1.webp" /&gt;
+&lt;p&gt;It is always nice to have some protection against over current or short circuit situations.
+The TPS25200 eFuse Module offers programmable over current protection for your circuit.
+When the current draw exceeds the current-limit threshold for more than 8ms, the eFuse will cut the current.
+The eFuse can be reset by a push button.&lt;/p&gt;
+&lt;section id="features"&gt;
+&lt;h2&gt;Features&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;Programmable current limit up to 2.9A&lt;/li&gt;
+&lt;li&gt;60mΩ(typical) MOSFET switch&lt;/li&gt;
+&lt;li&gt;Automatic startup(requires fast rising input, see datasheet)&lt;/li&gt;
+&lt;li&gt;8ms deglitch&lt;/li&gt;
+&lt;li&gt;3~5V input&lt;/li&gt;
+&lt;/ul&gt;
+&lt;img class="m-image" src="https://light655.github.io/data/eFuse/eFuse2.webp" /&gt;
+&lt;p&gt;The current-limit threshold is programmed via a potentiometer, ranging from 100mA to 2.9A.
+The eFuse will shutdown after an over-current event and a red LED will light up to indicate a fault.
+By pushing the button on the module, the eFuse will reset and resume normal operation if the over current/short is removed.&lt;/p&gt;
+&lt;/section&gt;
+&lt;section id="downloads"&gt;
+&lt;h2&gt;Downloads&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a href="https://light655.github.io/data/eFuse/eFuse_datasheet.pdf"&gt;Datasheet&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/section&gt;
+&lt;section id="links"&gt;
+&lt;h2&gt;Links&lt;/h2&gt;
+&lt;p class="m-text-center"&gt;&lt;a href="https://www.tindie.com/products/38457/?ref=offsite_badges&amp;amp;utm_source=sellers_light655&amp;amp;utm_medium=badges&amp;amp;utm_campaign=badge_medium" data-goatcounter-click="tindie-eFuse"&gt;&lt;img src="https://static.tindie.com/badges/tindie-mediums.png" alt="I sell on Tindie" width="150" height="78"&gt;&lt;/a&gt;&lt;/p&gt;&lt;/section&gt;
+</content><category term="Product"></category><category term="eFuse"></category><category term="Overcurrent Protection"></category></entry><entry><title>Breadboard Hexadecimal Display</title><link href="https://light655.github.io/Product/L-02.html" rel="alternate"></link><published>2025-02-25T00:00:00+08:00</published><updated>2026-01-16T00:00:00+08:00</updated><author><name>Liang-Yu Chen</name></author><id>tag:light655.github.io,2025-02-25:/Product/L-02.html</id><summary type="html">&lt;p&gt;It always bothers be to connect a row of LEDs and current limiting resistors on a breadboard.
+Therefore, I came up with the idea of making a display module to display 8-bit buses on a breadboard.
+Also, sometimes it makes life a lot easier if the bus data is displayed in hexadecimal.
+In the end, I decided to make a 8-bit hexadecimal display that will fit on a breadboard.&lt;/p&gt;
+</summary><content type="html">&lt;img class="m-image" src="https://light655.github.io/data/L-02/BD5_8175.jpg" /&gt;
+&lt;p&gt;This module is based on a Holtek HT66F3185 microcontroller.
+I've programmed two modes for this module, which is selectable by a solder jumper on the back of the module.
+The most significant bit of the inputs can be either on the left or on the right, depending on the mode selected.&lt;/p&gt;
+&lt;section id="downloads"&gt;
+&lt;h2&gt;Downloads&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a href="https://light655.github.io/data/L-02/L-02.pdf"&gt;Datasheet&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/section&gt;
+&lt;section id="links"&gt;
+&lt;h2&gt;Links&lt;/h2&gt;
+&lt;p class="m-text-center"&gt;&lt;a href="https://www.tindie.com/products/37646/?ref=offsite_badges&amp;amp;utm_source=sellers_light655&amp;amp;utm_medium=badges&amp;amp;utm_campaign=badge_medium" data-goatcounter-click="tindie-L-02"&gt;&lt;img src="https://static.tindie.com/badges/tindie-mediums.png" alt="I sell on Tindie" width="150" height="78"&gt;&lt;/a&gt;&lt;/p&gt;&lt;/section&gt;
+</content><category term="Product"></category><category term="Hexadecimal"></category><category term="Display"></category><category term="Breadboard"></category></entry><entry><title>Split Rail Breadboard Power Supply</title><link href="https://light655.github.io/Product/NVC_r2.html" rel="alternate"></link><published>2024-02-13T00:00:00+08:00</published><updated>2026-01-15T00:00:00+08:00</updated><author><name>Liang-Yu Chen</name></author><id>tag:light655.github.io,2024-02-13:/Product/NVC_r2.html</id><summary type="html">&lt;p&gt;In the past, I always avoided projects that require split rail power because of the extra effort needed to get that negative rail.
+To solve this problem, I designed a simple +5V to -5V switching converter PCB to provide a negative rail from USB.
+Once connected to power via USB Type-C, the right power rail of the breadboard will be +5V and the left power rail will be -5V.&lt;/p&gt;
+</summary><content type="html">&lt;img class="m-image" src="https://light655.github.io/data/NVC_R2/BD5_6192.jpg" /&gt;
+&lt;section id="features"&gt;
+&lt;h2&gt;Features&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;USB Type-C connector!&lt;/li&gt;
+&lt;li&gt;Up to 250mA on the -5V rail&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;This module is designed to sit on top of a breadboard, providing power from USB C for your breadboard projects.
+There are times that a -5V rail isn't needed, the left power rail can be selected to output +5V instead.
+By changing the setting of the jumper, the left power rail can be either +5V or -5V.
+Also, there are red LED and green LED to indicate the active voltage is -5V and +5V, respectively.
+For more information and testing data, please refer to the datasheet.&lt;/p&gt;
+&lt;img class="m-image" src="https://light655.github.io/data/NVC_R2/BD5_6194.jpg" /&gt;
+&lt;/section&gt;
+&lt;section id="downloads"&gt;
+&lt;h2&gt;Downloads&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a href="https://light655.github.io/data/NVC_R2/NVC_R2.pdf"&gt;Datasheet&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/section&gt;
+&lt;section id="links"&gt;
+&lt;h2&gt;Links&lt;/h2&gt;
+&lt;p class="m-text-center"&gt;&lt;a href="https://www.tindie.com/products/33686/?ref=offsite_badges&amp;amp;utm_source=sellers_light655&amp;amp;utm_medium=badges&amp;amp;utm_campaign=badge_medium" data-goatcounter-click="tindie-NVC_R2"&gt;&lt;img src="https://static.tindie.com/badges/tindie-mediums.png" alt="I sell on Tindie" width="150" height="78"&gt;&lt;/a&gt;&lt;/p&gt;&lt;/section&gt;
+</content><category term="Product"></category><category term="Power Supply"></category><category term="Breadboard"></category></entry><entry><title>PMOD 16MB Flash Module</title><link href="https://light655.github.io/Product/PMOD_flash.html" rel="alternate"></link><published>2023-10-11T00:00:00+08:00</published><updated>2026-01-16T00:00:00+08:00</updated><author><name>Liang-Yu Chen</name></author><id>tag:light655.github.io,2023-10-11:/Product/PMOD_flash.html</id><summary type="html">&lt;p&gt;A 16MB Winbond W25Q128JVSIQ flash module with PMOD interface that can be easily connected to an FPGA.&lt;/p&gt;
+</summary><content type="html">&lt;img class="m-image" src="https://light655.github.io/data/PMOD_flash/PMOD_flash_cropped.jpg" /&gt;
+&lt;p&gt;The PMOD 16MB Flash module is a breakout board specifically designed to connect to an FPGA development board.
+This module has a PMOD interface, which is supported on various FPGA boards.
+All pins on the W25Q128JVSIQ flash chip is broken out onto the headers and pull-up resistors are added to disable write protection and chip reset by default.&lt;/p&gt;
+&lt;p&gt;This module comes in handy when you need to add storage to your FPGA projects.
+In fact, I designed this module for my FPGA lab final project in college!
+Besides FPGA, I also designed the module to be compatible with breadboards.
+There are 2 additional pins on the outer row so that all pins can be accessed on a breadboard.&lt;/p&gt;
+&lt;section id="downloads"&gt;
+&lt;h2&gt;Downloads&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a href="https://light655.github.io/data/PMOD_flash/PMOD_flash.pdf"&gt;Datasheet&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/section&gt;
+&lt;section id="links"&gt;
+&lt;h2&gt;Links&lt;/h2&gt;
+&lt;p class="m-text-center"&gt;&lt;a href="https://www.tindie.com/products/32409/?ref=offsite_badges&amp;amp;utm_source=sellers_light655&amp;amp;utm_medium=badges&amp;amp;utm_campaign=badge_medium" data-goatcounter-click="tindie-PMOD_flash"&gt;&lt;img src="https://static.tindie.com/badges/tindie-mediums.png" alt="I sell on Tindie" width="150" height="78"&gt;&lt;/a&gt;&lt;/p&gt;&lt;/section&gt;
+</content><category term="Product"></category><category term="Flash"></category><category term="PMOD"></category><category term="FPGA"></category><category term="Breadboard"></category></entry><entry><title>Pico Debug Carrier</title><link href="https://light655.github.io/Product/PDC.html" rel="alternate"></link><published>2023-08-23T00:00:00+08:00</published><updated>2026-01-16T00:00:00+08:00</updated><author><name>Liang-Yu Chen</name></author><id>tag:light655.github.io,2023-08-23:/Product/PDC.html</id><summary type="html">&lt;p&gt;The RP2040 chip designed by Raspberry Pi has many features including the ability to emulate a SWD interface and act as the debugger for other ARM microcontrollers.
+Connecting two Picos together creates a mess of wires, so I came up with the idea of designing an RP2040-based board to take the job of the second of the second Pico and get rid of the messy wiring.&lt;/p&gt;
+</summary><content type="html">&lt;img class="m-image" src="https://light655.github.io/data/PDC/PDC1.jpg" /&gt;
+&lt;p&gt;With the Pico Debug Carrier, we can solder on the target Pico and use the Picoprobe firmware written by Raspberry Pi to debug the target Pico.
+All of the circuitry is squeeze onto a PCB the same size as an Arduino Uno and accessed by an USB type C port.
+Although the target Pico is soldered onto the PCB, the Pico Debug Carrier still provides full access of the pins on the Pico through pin headers.&lt;/p&gt;
+&lt;p&gt;The Pico Debug Carrier is designed to be a 2-in-1 development kit.
+Since debugging the Pico only requires 4 GPIO pins, the rest of the GPIOs are broken out, so that this board can also be used as a normal development board.
+The PCB is designed to match the form factor of the Arduino Uno, and the position of the special pins(I2C, UART) are rearranged to be at same place as the Arduino Uno.&lt;/p&gt;
+&lt;p&gt;There are a few improvements in terms of development board to the Pi Pico.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;A reset button is added, we no longer need to short the RUN pin to ground with wires to reset the microcontroller.&lt;/li&gt;
+&lt;li&gt;There is 16MB of flash. Although 2MB is plenty for the Picoprobe firmware, a larger flash chip is used just in case.&lt;/li&gt;
+&lt;li&gt;There is a USB-C connector. No more up-side-down USB connectors!&lt;/li&gt;
+&lt;li&gt;There are 2 user LEDs connected to GPIOs 24 and 25.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;img class="m-image" src="https://light655.github.io/data/PDC/PDC2.jpg" /&gt;
+&lt;section id="downloads"&gt;
+&lt;h2&gt;Downloads&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a href="https://light655.github.io/data/PDC/PDC_datasheet.pdf"&gt;Datasheet&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/section&gt;
+&lt;section id="links"&gt;
+&lt;h2&gt;Links&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a href="https://www.youtube.com/watch?v=gfvopzxL4c0"&gt;Video tutorial on how to solder the targe Pico onto the Pico Debug Carrier&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p class="m-text-center"&gt;&lt;a href="https://www.tindie.com/products/31587/?ref=offsite_badges&amp;amp;utm_source=sellers_light655&amp;amp;utm_medium=badges&amp;amp;utm_campaign=badge_medium" data-goatcounter-click="tindie-PDC"&gt;&lt;img src="https://static.tindie.com/badges/tindie-mediums.png" alt="I sell on Tindie" width="150" height="78"&gt;&lt;/a&gt;&lt;/p&gt;&lt;/section&gt;
+</content><category term="Product"></category><category term="Serial Wire Debug"></category><category term="Raspberry Pi Pico"></category><category term="RP2040"></category><category term="RP2350"></category></entry><entry><title>8-bit register with LEDs based on 74HC273</title><link href="https://light655.github.io/Product/L-01.html" rel="alternate"></link><published>2023-08-01T00:00:00+08:00</published><updated>2026-01-16T00:00:00+08:00</updated><author><name>Liang-Yu Chen</name></author><id>tag:light655.github.io,2023-08-01:/Product/L-01.html</id><summary type="html">&lt;p&gt;The 8-bit register breakout board shrinks the 74HC273 D-flip-flop IC and LEDs onto a PCB only a little larger than a DIP-20 package.
+All pins on the 74HC273 is broken out and a pull-up resistor is added to the clear pin to prevent the device resetting itself.&lt;/p&gt;
+</summary><content type="html">&lt;img class="m-image" src="https://light655.github.io/data/L-01/L-01.jpg" /&gt;
+&lt;p&gt;This breakout board is ideal for building breadboard logic circuits, we can look at the signals stored in the register without using a bunch of breadboard space on 5mm LEDs and resistors.
+During the design process, I altered the pin arrangement of the breakout board.
+Instead of following the pinout of the 74HC273 IC, I moved the pins around so that the outputs and inputs are in order from 0 to 7 on each side.&lt;/p&gt;
+&lt;section id="downloads"&gt;
+&lt;h2&gt;Downloads&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a href="https://light655.github.io/data/L-01/L-01.pdf"&gt;Datasheet&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/section&gt;
+&lt;section id="links"&gt;
+&lt;h2&gt;Links&lt;/h2&gt;
+&lt;p class="m-text-center"&gt;&lt;a href="https://www.tindie.com/products/31090/?ref=offsite_badges&amp;amp;utm_source=sellers_light655&amp;amp;utm_medium=badges&amp;amp;utm_campaign=badge_medium" data-goatcounter-click="tindie-L-01"&gt;&lt;img src="https://static.tindie.com/badges/tindie-mediums.png" alt="I sell on Tindie" width="150" height="78"&gt;&lt;/a&gt;&lt;/p&gt;&lt;/section&gt;
+</content><category term="Product"></category><category term="8-bit"></category><category term="Register"></category><category term="Breadboard"></category></entry></feed>

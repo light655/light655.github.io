@@ -4,14 +4,16 @@
   <meta charset="UTF-8" />
   <title>A GUI piece wise linear waveform editor. | light655</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:400,400i,600,600i%7CSource+Code+Pro:400,400i,600" />
-  <link rel="stylesheet" href="/static/m-dark.css" />
-  <link rel="canonical" href="/Blog/pwl_editor.html" />
+  <link rel="stylesheet" href="https://light655.github.io/static/m-dark.css" />
+  <link rel="canonical" href="https://light655.github.io/Blog/pwl_editor.html" />
+  <link href="https://light655.github.io/feeds/all.atom.xml" type="application/atom+xml" rel="alternate" title="light655" />
+  <link href="https://light655.github.io/feeds/blog.atom.xml" type="application/atom+xml" rel="alternate" title="light655 | Blog" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#cb4b16" />
   <meta property="og:site_name" content="light655" />
   <meta property="og:title" content="A GUI piece wise linear waveform editor." />
   <meta name="twitter:title" content="A GUI piece wise linear waveform editor." />
-  <meta property="og:url" content="/Blog/pwl_editor.html" />
+  <meta property="og:url" content="https://light655.github.io/Blog/pwl_editor.html" />
   <meta property="og:description" content="A simple GUI waveform editor for creating piece wise linear (PWL) waveforms for SPICE simulation." />
   <meta name="twitter:description" content="A simple GUI waveform editor for creating piece wise linear (PWL) waveforms for SPICE simulation." />
   <meta name="twitter:card" content="summary" />
@@ -22,18 +24,18 @@
 <header><nav id="navigation">
   <div class="m-container">
     <div class="m-row">
-      <a href="/" id="m-navbar-brand" class="m-col-t-9 m-col-m-none m-left-m">light655</a>
+      <a href="https://light655.github.io/" id="m-navbar-brand" class="m-col-t-9 m-col-m-none m-left-m">light655</a>
       <a id="m-navbar-show" href="#navigation" title="Show navigation" class="m-col-t-3 m-hide-m m-text-right"></a>
       <a id="m-navbar-hide" href="#" title="Hide navigation" class="m-col-t-3 m-hide-m m-text-right"></a>
       <div id="m-navbar-collapse" class="m-col-t-12 m-show-m m-col-m-none m-right-m">
         <div class="m-row">
           <ol class="m-col-t-6 m-col-m-none">
-            <li><a href="/blab.html">Blab</a></li>
-            <li><a href="/Blog/">Blog</a></li>
+            <li><a href="https://light655.github.io/blab.html">Blab</a></li>
+            <li><a href="https://light655.github.io/Blog/">Blog</a></li>
           </ol>
           <ol class="m-col-t-6 m-col-m-none" start="3">
-            <li><a href="/docs/">Documentation</a></li>
-            <li><a href="/Product/">Product</a></li>
+            <li><a href="https://light655.github.io/docs/">Documentation</a></li>
+            <li><a href="https://light655.github.io/Product/">Product</a></li>
           </ol>
         </div>
       </div>
@@ -45,7 +47,7 @@
   <div class="m-row">
     <article class="m-col-m-10 m-nopadb">
       <header>
-        <h1><a href="/Blog/pwl_editor.html" rel="bookmark" title="Permalink to A GUI piece wise linear waveform editor.">
+        <h1><a href="https://light655.github.io/Blog/pwl_editor.html" rel="bookmark" title="Permalink to A GUI piece wise linear waveform editor.">
           <time class="m-date" datetime="2026-09-26T00:00:00+08:00">
             Sep <span class="m-date-day">26</span> 2026
           </time>
@@ -64,7 +66,7 @@ The editing process is non-intuitive and typically requires going back and forth
 The waveform is displayed on a graph as you edit it, so you can get a good idea of the actual waveform.
 The points on the PWL waveform can be dragged around with your mouse or given explicit coordinates with your keyboard.
 The waveform can be saved to a CSV file and loaded to the SPICE simulator.</p>
-<img class="m-image" src="/data/pwl_editor/pwl_demo.webp" />
+<img class="m-image" src="https://light655.github.io/data/pwl_editor/pwl_demo.webp" />
 <section id="setup-from-source-code">
 <h2>Setup from source code.</h2>
 <p>First, clone the repository from <a href="https://github.com/light655/pwl_waveform_editor">my Github repository</a>.</p>
@@ -127,23 +129,23 @@ The exported PWL waveform is shown below.</p>
 <span class="mf">0.00025</span><span class="p">,</span><span class="mi">0</span></pre>
 <aside class="m-note m-info">
 Although the Ngspice manual states that the entries in the PWL source file are separated with spaces, commas also work in my testing.</aside>
-<img class="m-image" src="/data/pwl_editor/pwl_pulse.webp" />
+<img class="m-image" src="https://light655.github.io/data/pwl_editor/pwl_pulse.webp" />
 <aside class="m-note m-danger">
 Filesource does not recognise unit multipliers such as 10u=1e-06.
 Please uncheck the use unit multiplier option before exporting the waveform.</aside>
 <p>I am trying to simulate the effect of putting capacitors at the output of an opamp.
 The circuit schematic for testing is shown below.</p>
-<img class="m-image" src="/data/pwl_editor/pwl_test_schematic.webp" />
+<img class="m-image" src="https://light655.github.io/data/pwl_editor/pwl_test_schematic.webp" />
 <p>We can reuse the built-in PWL current source symbol in KiCad, but with some modifications.
 First, delete the SPICE simulation parameters (the purple text below IPWL).
 Next, change the simulation model to use the one we just created.
 Set pin 1 of the symbol to <em>i_in</em> and pin 2 to <em>i_out</em>, and then positive current will flow in the direction of the arrow on the symbol.
 Finally, add a text on the schematic and use <code class="m-code">.param<span class="w"> </span><span class="nv">infile</span><span class="o">=</span><span class="s2">&quot;your file&quot;</span></code> to point the simulator to the file exported from the PWL waveform editor.</p>
-<img class="m-image" src="/data/pwl_editor/pwl_model_selection.webp" />
-<img class="m-image" src="/data/pwl_editor/pwl_model_pins.webp" />
+<img class="m-image" src="https://light655.github.io/data/pwl_editor/pwl_model_selection.webp" />
+<img class="m-image" src="https://light655.github.io/data/pwl_editor/pwl_model_pins.webp" />
 <p>Setup a transient simulation in the simulator and we can verify the PWL pulse is correctly generated.
 Hopefully this tool is useful in your simulations!</p>
-<img class="m-image" src="/data/pwl_editor/pwl_simulation_result.webp" />
+<img class="m-image" src="https://light655.github.io/data/pwl_editor/pwl_simulation_result.webp" />
 </section>
 <section id="references">
 <h2>References</h2>
@@ -159,50 +161,50 @@ The wrapper code for the PWL voltage source is in <a href="https://forum.kicad.i
 </section>
 <!-- /content -->
       <footer>
-        <p>Posted by <a href="/author/liang-yu-chen.html">Liang-Yu Chen</a> on <time datetime="2026-09-26T00:00:00+08:00">Sat 26 September 2026</time> in <a href="/Blog/">Blog</a>. <span class="m-label m-success">updated <time datetime="2026-11-01T00:00:00+08:00">Sun 01 November 2026</time></span></p>
+        <p>Posted by <a href="https://light655.github.io/author/liang-yu-chen.html">Liang-Yu Chen</a> on <time datetime="2026-09-26T00:00:00+08:00">Sat 26 September 2026</time> in <a href="https://light655.github.io/Blog/">Blog</a>. <span class="m-label m-success">updated <time datetime="2026-11-01T00:00:00+08:00">Sun 01 November 2026</time></span></p>
       </footer>
     </article>
 <!--     <nav class="m-navpanel m-col-m-2">
       <h3>Categories</h3>
       <ol class="m-block-bar-m">
-        <li><a href="/Blog/">Blog</a></li>
-        <li><a href="/Product/">Product</a></li>
+        <li><a href="https://light655.github.io/Blog/">Blog</a></li>
+        <li><a href="https://light655.github.io/Product/">Product</a></li>
       </ol>
       <h3>Tag cloud</h3>
       <ul class="m-tagcloud">
-        <li class="m-tag-2"><a href="/tag/8-bit.html">8-bit</a></li>
-        <li class="m-tag-2"><a href="/tag/adc.html">ADC</a></li>
-        <li class="m-tag-2"><a href="/tag/ads1115.html">ADS1115</a></li>
-        <li class="m-tag-3"><a href="/tag/arduino.html">Arduino</a></li>
-        <li class="m-tag-5"><a href="/tag/breadboard.html">Breadboard</a></li>
-        <li class="m-tag-2"><a href="/tag/display.html">Display</a></li>
-        <li class="m-tag-2"><a href="/tag/drv8825.html">DRV8825</a></li>
-        <li class="m-tag-2"><a href="/tag/efuse.html">eFuse</a></li>
-        <li class="m-tag-2"><a href="/tag/flash.html">Flash</a></li>
-        <li class="m-tag-2"><a href="/tag/fpga.html">FPGA</a></li>
-        <li class="m-tag-2"><a href="/tag/gauss-meter.html">Gauss Meter</a></li>
-        <li class="m-tag-2"><a href="/tag/hall-effect.html">Hall Effect</a></li>
-        <li class="m-tag-2"><a href="/tag/hall-sensor.html">Hall Sensor</a></li>
-        <li class="m-tag-2"><a href="/tag/hexadecimal.html">Hexadecimal</a></li>
-        <li class="m-tag-2"><a href="/tag/kicad.html">Kicad</a></li>
-        <li class="m-tag-2"><a href="/tag/openocd.html">OpenOCD</a></li>
-        <li class="m-tag-2"><a href="/tag/overcurrent-protection.html">Overcurrent Protection</a></li>
-        <li class="m-tag-2"><a href="/tag/pmod.html">PMOD</a></li>
-        <li class="m-tag-2"><a href="/tag/power-supply.html">Power Supply</a></li>
-        <li class="m-tag-2"><a href="/tag/raspberry-pi-pico.html">Raspberry Pi Pico</a></li>
-        <li class="m-tag-2"><a href="/tag/register.html">Register</a></li>
-        <li class="m-tag-2"><a href="/tag/rp2040.html">RP2040</a></li>
-        <li class="m-tag-2"><a href="/tag/rp2350.html">RP2350</a></li>
-        <li class="m-tag-2"><a href="/tag/sensor.html">Sensor</a></li>
-        <li class="m-tag-2"><a href="/tag/serial-wire-debug.html">Serial Wire Debug</a></li>
-        <li class="m-tag-2"><a href="/tag/simulation.html">Simulation</a></li>
-        <li class="m-tag-2"><a href="/tag/spice.html">SPICE</a></li>
-        <li class="m-tag-2"><a href="/tag/st7735.html">ST7735</a></li>
-        <li class="m-tag-2"><a href="/tag/stepper-motor.html">Stepper Motor</a></li>
-        <li class="m-tag-4"><a href="/tag/stm32.html">STM32</a></li>
-        <li class="m-tag-2"><a href="/tag/swd.html">SWD</a></li>
-        <li class="m-tag-2"><a href="/tag/timer.html">Timer</a></li>
-        <li class="m-tag-3"><a href="/tag/tmag5170.html">TMAG5170</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/8-bit.html">8-bit</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/adc.html">ADC</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/ads1115.html">ADS1115</a></li>
+        <li class="m-tag-3"><a href="https://light655.github.io/tag/arduino.html">Arduino</a></li>
+        <li class="m-tag-5"><a href="https://light655.github.io/tag/breadboard.html">Breadboard</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/display.html">Display</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/drv8825.html">DRV8825</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/efuse.html">eFuse</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/flash.html">Flash</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/fpga.html">FPGA</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/gauss-meter.html">Gauss Meter</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/hall-effect.html">Hall Effect</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/hall-sensor.html">Hall Sensor</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/hexadecimal.html">Hexadecimal</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/kicad.html">Kicad</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/openocd.html">OpenOCD</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/overcurrent-protection.html">Overcurrent Protection</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/pmod.html">PMOD</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/power-supply.html">Power Supply</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/raspberry-pi-pico.html">Raspberry Pi Pico</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/register.html">Register</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/rp2040.html">RP2040</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/rp2350.html">RP2350</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/sensor.html">Sensor</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/serial-wire-debug.html">Serial Wire Debug</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/simulation.html">Simulation</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/spice.html">SPICE</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/st7735.html">ST7735</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/stepper-motor.html">Stepper Motor</a></li>
+        <li class="m-tag-4"><a href="https://light655.github.io/tag/stm32.html">STM32</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/swd.html">SWD</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/timer.html">Timer</a></li>
+        <li class="m-tag-3"><a href="https://light655.github.io/tag/tmag5170.html">TMAG5170</a></li>
       </ul>
     </nav>
   </div>

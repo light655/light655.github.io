@@ -4,14 +4,16 @@
   <meta charset="UTF-8" />
   <title>Operating the ADS1115 ADC in continuous mode with Arduino | light655</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:400,400i,600,600i%7CSource+Code+Pro:400,400i,600" />
-  <link rel="stylesheet" href="/static/m-dark.css" />
-  <link rel="canonical" href="/Blog/ADS1115.html" />
+  <link rel="stylesheet" href="https://light655.github.io/static/m-dark.css" />
+  <link rel="canonical" href="https://light655.github.io/Blog/ADS1115.html" />
+  <link href="https://light655.github.io/feeds/all.atom.xml" type="application/atom+xml" rel="alternate" title="light655" />
+  <link href="https://light655.github.io/feeds/blog.atom.xml" type="application/atom+xml" rel="alternate" title="light655 | Blog" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#cb4b16" />
   <meta property="og:site_name" content="light655" />
   <meta property="og:title" content="Operating the ADS1115 ADC in continuous mode with Arduino" />
   <meta name="twitter:title" content="Operating the ADS1115 ADC in continuous mode with Arduino" />
-  <meta property="og:url" content="/Blog/ADS1115.html" />
+  <meta property="og:url" content="https://light655.github.io/Blog/ADS1115.html" />
   <meta property="og:description" content="ADS1115 is a 16-bit delta-sigma analogue to digital converter(ADC) designed by Texas Instruments. It has a maximum sampling rate of 860 samples per second. However, the maximum sampling rate can only be achieved in continuous mode. This article provides an Arduino example of how to interface the ADS1115 in continuous mode." />
   <meta name="twitter:description" content="ADS1115 is a 16-bit delta-sigma analogue to digital converter(ADC) designed by Texas Instruments. It has a maximum sampling rate of 860 samples per second. However, the maximum sampling rate can only be achieved in continuous mode. This article provides an Arduino example of how to interface the ADS1115 in continuous mode." />
   <meta name="twitter:card" content="summary" />
@@ -22,18 +24,18 @@
 <header><nav id="navigation">
   <div class="m-container">
     <div class="m-row">
-      <a href="/" id="m-navbar-brand" class="m-col-t-9 m-col-m-none m-left-m">light655</a>
+      <a href="https://light655.github.io/" id="m-navbar-brand" class="m-col-t-9 m-col-m-none m-left-m">light655</a>
       <a id="m-navbar-show" href="#navigation" title="Show navigation" class="m-col-t-3 m-hide-m m-text-right"></a>
       <a id="m-navbar-hide" href="#" title="Hide navigation" class="m-col-t-3 m-hide-m m-text-right"></a>
       <div id="m-navbar-collapse" class="m-col-t-12 m-show-m m-col-m-none m-right-m">
         <div class="m-row">
           <ol class="m-col-t-6 m-col-m-none">
-            <li><a href="/blab.html">Blab</a></li>
-            <li><a href="/Blog/">Blog</a></li>
+            <li><a href="https://light655.github.io/blab.html">Blab</a></li>
+            <li><a href="https://light655.github.io/Blog/">Blog</a></li>
           </ol>
           <ol class="m-col-t-6 m-col-m-none" start="3">
-            <li><a href="/docs/">Documentation</a></li>
-            <li><a href="/Product/">Product</a></li>
+            <li><a href="https://light655.github.io/docs/">Documentation</a></li>
+            <li><a href="https://light655.github.io/Product/">Product</a></li>
           </ol>
         </div>
       </div>
@@ -45,7 +47,7 @@
   <div class="m-row">
     <article class="m-col-m-10 m-nopadb">
       <header>
-        <h1><a href="/Blog/ADS1115.html" rel="bookmark" title="Permalink to Operating the ADS1115 ADC in continuous mode with Arduino">
+        <h1><a href="https://light655.github.io/Blog/ADS1115.html" rel="bookmark" title="Permalink to Operating the ADS1115 ADC in continuous mode with Arduino">
           <time class="m-date" datetime="2025-02-04T00:00:00+08:00">
             Feb <span class="m-date-day">04</span> 2025
           </time>
@@ -59,7 +61,7 @@
       <div class="m-clearfix-l"></div>
 <!-- content -->
 <figure class="m-figure">
-<img alt="An ADS1115 ADC module connected to an Arduino Uno." src="/data/ADS1115/ADS1115-cover.jpg" />
+<img alt="An ADS1115 ADC module connected to an Arduino Uno." src="https://light655.github.io/data/ADS1115/ADS1115-cover.jpg" />
 </figure>
 <p>In continuous mode, the ADS1115 starts the conversion automatically as soon as the last conversion is finished.
 The chip will also send a signal via the ALERT pin when a conversion is finished.
@@ -95,7 +97,7 @@ Connect the pins as the following table to the Arduino.</p>
 </table>
 <p>To make our lives easier, let's first install the <a href="https://github.com/adafruit/Adafruit_ADS1X15">ADS1X15 library from Adafruit</a>.</p>
 <figure class="m-figure">
-<img alt="Adafruit ADS1X15 library in the library manager in Arduion IDE." src="/data/ADS1115/ADS1115-lib.png" />
+<img alt="Adafruit ADS1X15 library in the library manager in Arduion IDE." src="https://light655.github.io/data/ADS1115/ADS1115-lib.png" />
 </figure>
 <p>First, we need to instantiate an Adafruit_ADS1115 object.
 We'll also setup some other variables.</p>
@@ -160,8 +162,8 @@ I'll also print the time in microseconds to check the sampling rate.</p>
 <p>After uploading the code to the Arduino, we can open the serial monitor to see the result.
 Remember to set the baud rate to 115200.</p>
 <figure class="m-figure">
-<img alt="Output of our code with time stamps of each measurement." src="/data/ADS1115/ADS1115-result.png" />
-<figcaption>Output of our code with time stamps of each measurement. You can download the complete .ino file <a href="/data/ADS1115/speedy_ADC_demo.ino">here</a>.</figcaption>
+<img alt="Output of our code with time stamps of each measurement." src="https://light655.github.io/data/ADS1115/ADS1115-result.png" />
+<figcaption>Output of our code with time stamps of each measurement. You can download the complete .ino file <a href="https://light655.github.io/data/ADS1115/speedy_ADC_demo.ino">here</a>.</figcaption>
 </figure>
 <p>The first column of the output is the time in microseconds.
 The output of the ADC is printed on the second column.
@@ -175,50 +177,50 @@ We can see that the time difference between two lines is around 1130 microsecond
 </section>
 <!-- /content -->
       <footer>
-        <p>Posted by <a href="/author/liang-yu-chen.html">Liang-Yu Chen</a> on <time datetime="2025-02-04T00:00:00+08:00">Tue 04 February 2025</time> in <a href="/Blog/">Blog</a>. <span class="m-label m-success">updated <time datetime="2026-01-11T00:00:00+08:00">Sun 11 January 2026</time></span> Tags: <a href="/tag/ads1115.html">ADS1115</a>, <a href="/tag/adc.html">ADC</a>, <a href="/tag/arduino.html">Arduino</a>.</p>
+        <p>Posted by <a href="https://light655.github.io/author/liang-yu-chen.html">Liang-Yu Chen</a> on <time datetime="2025-02-04T00:00:00+08:00">Tue 04 February 2025</time> in <a href="https://light655.github.io/Blog/">Blog</a>. <span class="m-label m-success">updated <time datetime="2026-01-11T00:00:00+08:00">Sun 11 January 2026</time></span> Tags: <a href="https://light655.github.io/tag/ads1115.html">ADS1115</a>, <a href="https://light655.github.io/tag/adc.html">ADC</a>, <a href="https://light655.github.io/tag/arduino.html">Arduino</a>.</p>
       </footer>
     </article>
 <!--     <nav class="m-navpanel m-col-m-2">
       <h3>Categories</h3>
       <ol class="m-block-bar-m">
-        <li><a href="/Blog/">Blog</a></li>
-        <li><a href="/Product/">Product</a></li>
+        <li><a href="https://light655.github.io/Blog/">Blog</a></li>
+        <li><a href="https://light655.github.io/Product/">Product</a></li>
       </ol>
       <h3>Tag cloud</h3>
       <ul class="m-tagcloud">
-        <li class="m-tag-2"><a href="/tag/8-bit.html">8-bit</a></li>
-        <li class="m-tag-2"><a href="/tag/adc.html">ADC</a></li>
-        <li class="m-tag-2"><a href="/tag/ads1115.html">ADS1115</a></li>
-        <li class="m-tag-3"><a href="/tag/arduino.html">Arduino</a></li>
-        <li class="m-tag-5"><a href="/tag/breadboard.html">Breadboard</a></li>
-        <li class="m-tag-2"><a href="/tag/display.html">Display</a></li>
-        <li class="m-tag-2"><a href="/tag/drv8825.html">DRV8825</a></li>
-        <li class="m-tag-2"><a href="/tag/efuse.html">eFuse</a></li>
-        <li class="m-tag-2"><a href="/tag/flash.html">Flash</a></li>
-        <li class="m-tag-2"><a href="/tag/fpga.html">FPGA</a></li>
-        <li class="m-tag-2"><a href="/tag/gauss-meter.html">Gauss Meter</a></li>
-        <li class="m-tag-2"><a href="/tag/hall-effect.html">Hall Effect</a></li>
-        <li class="m-tag-2"><a href="/tag/hall-sensor.html">Hall Sensor</a></li>
-        <li class="m-tag-2"><a href="/tag/hexadecimal.html">Hexadecimal</a></li>
-        <li class="m-tag-2"><a href="/tag/kicad.html">Kicad</a></li>
-        <li class="m-tag-2"><a href="/tag/openocd.html">OpenOCD</a></li>
-        <li class="m-tag-2"><a href="/tag/overcurrent-protection.html">Overcurrent Protection</a></li>
-        <li class="m-tag-2"><a href="/tag/pmod.html">PMOD</a></li>
-        <li class="m-tag-2"><a href="/tag/power-supply.html">Power Supply</a></li>
-        <li class="m-tag-2"><a href="/tag/raspberry-pi-pico.html">Raspberry Pi Pico</a></li>
-        <li class="m-tag-2"><a href="/tag/register.html">Register</a></li>
-        <li class="m-tag-2"><a href="/tag/rp2040.html">RP2040</a></li>
-        <li class="m-tag-2"><a href="/tag/rp2350.html">RP2350</a></li>
-        <li class="m-tag-2"><a href="/tag/sensor.html">Sensor</a></li>
-        <li class="m-tag-2"><a href="/tag/serial-wire-debug.html">Serial Wire Debug</a></li>
-        <li class="m-tag-2"><a href="/tag/simulation.html">Simulation</a></li>
-        <li class="m-tag-2"><a href="/tag/spice.html">SPICE</a></li>
-        <li class="m-tag-2"><a href="/tag/st7735.html">ST7735</a></li>
-        <li class="m-tag-2"><a href="/tag/stepper-motor.html">Stepper Motor</a></li>
-        <li class="m-tag-4"><a href="/tag/stm32.html">STM32</a></li>
-        <li class="m-tag-2"><a href="/tag/swd.html">SWD</a></li>
-        <li class="m-tag-2"><a href="/tag/timer.html">Timer</a></li>
-        <li class="m-tag-3"><a href="/tag/tmag5170.html">TMAG5170</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/8-bit.html">8-bit</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/adc.html">ADC</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/ads1115.html">ADS1115</a></li>
+        <li class="m-tag-3"><a href="https://light655.github.io/tag/arduino.html">Arduino</a></li>
+        <li class="m-tag-5"><a href="https://light655.github.io/tag/breadboard.html">Breadboard</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/display.html">Display</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/drv8825.html">DRV8825</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/efuse.html">eFuse</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/flash.html">Flash</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/fpga.html">FPGA</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/gauss-meter.html">Gauss Meter</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/hall-effect.html">Hall Effect</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/hall-sensor.html">Hall Sensor</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/hexadecimal.html">Hexadecimal</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/kicad.html">Kicad</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/openocd.html">OpenOCD</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/overcurrent-protection.html">Overcurrent Protection</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/pmod.html">PMOD</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/power-supply.html">Power Supply</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/raspberry-pi-pico.html">Raspberry Pi Pico</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/register.html">Register</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/rp2040.html">RP2040</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/rp2350.html">RP2350</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/sensor.html">Sensor</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/serial-wire-debug.html">Serial Wire Debug</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/simulation.html">Simulation</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/spice.html">SPICE</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/st7735.html">ST7735</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/stepper-motor.html">Stepper Motor</a></li>
+        <li class="m-tag-4"><a href="https://light655.github.io/tag/stm32.html">STM32</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/swd.html">SWD</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/timer.html">Timer</a></li>
+        <li class="m-tag-3"><a href="https://light655.github.io/tag/tmag5170.html">TMAG5170</a></li>
       </ul>
     </nav>
   </div>
