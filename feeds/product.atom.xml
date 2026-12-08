@@ -202,6 +202,7 @@ Please do not use for higher voltages.&lt;/p&gt;
 &lt;h2&gt;Downloads&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;&lt;a href="https://light655.github.io/Product/short-circuit-protector-datasheet.pdf"&gt;Datasheet&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://github.com/light655/short-circuit-protector"&gt;Design files and test data on GitHub&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
 &lt;/section&gt;
 &lt;section id="links"&gt;
@@ -224,27 +225,85 @@ The most significant bit of the inputs can be either on the left or on the right
 &lt;section id="links"&gt;
 &lt;h2&gt;Links&lt;/h2&gt;
 &lt;p class="m-text-center"&gt;&lt;a href="https://www.tindie.com/products/37646/?ref=offsite_badges&amp;amp;utm_source=sellers_light655&amp;amp;utm_medium=badges&amp;amp;utm_campaign=badge_medium" data-goatcounter-click="tindie-L-02"&gt;&lt;img src="https://static.tindie.com/badges/tindie-mediums.png" alt="I sell on Tindie" width="150" height="78"&gt;&lt;/a&gt;&lt;/p&gt;&lt;/section&gt;
-</content><category term="Product"></category><category term="Breadboard"></category></entry><entry><title>Split Rail Breadboard Power Supply</title><link href="https://light655.github.io/Product/NVC_r2.html" rel="alternate"></link><published>2024-02-13T00:00:00+08:00</published><updated>2026-01-15T00:00:00+08:00</updated><author><name>Liang-Yu Chen</name></author><id>tag:light655.github.io,2024-02-13:/Product/NVC_r2.html</id><summary type="html">&lt;p&gt;In the past, I always avoided projects that require split rail power because of the extra effort needed to get that negative rail.
-To solve this problem, I designed a simple +5V to -5V switching converter PCB to provide a negative rail from USB.
-Once connected to power via USB Type-C, the right power rail of the breadboard will be +5V and the left power rail will be -5V.&lt;/p&gt;
-</summary><content type="html">&lt;img class="m-image" src="https://light655.github.io/data/NVC_R2/BD5_6192.jpg" /&gt;
+</content><category term="Product"></category><category term="Breadboard"></category></entry><entry><title>±5 V Breadboard Power Supply from USB-C</title><link href="https://light655.github.io/Product/split-rail-breadboard-power-supply.html" rel="alternate"></link><published>2024-02-13T00:00:00+08:00</published><updated>2026-12-08T00:00:00+08:00</updated><author><name>Liang-Yu Chen</name></author><id>tag:light655.github.io,2024-02-13:/Product/split-rail-breadboard-power-supply.html</id><summary type="html">&lt;p&gt;In the past, I always avoided projects that require split rail power because of the extra effort needed to get that negative rail.
+To solve this problem, I designed a simple +5 V to -5 V switching converter PCB to provide a negative rail from USB.
+Once connected to power via USB Type-C, the right power rail of the breadboard is +5 V and the left power rail can be set to -5 V.&lt;/p&gt;
+</summary><content type="html">&lt;img alt="The power supply, a green circuit board with a USB-C port, a screw terminal and a yellow jumper, plugged into the end of a breadboard." class="m-image" src="https://light655.github.io/data/split-rail-breadboard-power-supply/r2-2_cover.webp" /&gt;
 &lt;section id="features"&gt;
 &lt;h2&gt;Features&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;USB Type-C connector!&lt;/li&gt;
-&lt;li&gt;Up to 250mA on the -5V rail&lt;/li&gt;
+&lt;li&gt;±5 V split rail for op-amps and analogue circuits&lt;/li&gt;
+&lt;li&gt;-5 V rail regulated to -5.0 V up to 110 mA, 250 mA max&lt;/li&gt;
+&lt;li&gt;-5 V ripple (20 MHz BW): ≤ 120 mVpp below 60 mA, 25 mVpp typical at 100 mA, 40 mVpp typical at 250 mA&lt;/li&gt;
+&lt;li&gt;Reverse-current blocking on the USB input&lt;/li&gt;
 &lt;/ul&gt;
-&lt;p&gt;This module is designed to sit on top of a breadboard, providing power from USB C for your breadboard projects.
-There are times that a -5V rail isn't needed, the left power rail can be selected to output +5V instead.
-By changing the setting of the jumper, the left power rail can be either +5V or -5V.
-Also, there are red LED and green LED to indicate the active voltage is -5V and +5V, respectively.
-For more information and testing data, please refer to the datasheet.&lt;/p&gt;
-&lt;img class="m-image" src="https://light655.github.io/data/NVC_R2/BD5_6194.jpg" /&gt;
+&lt;aside class="m-note m-danger"&gt;
+&lt;h3&gt;Please note&lt;/h3&gt;
+&lt;p&gt;This module does not have over-current or over-voltage protection.
+Please stay within the 250 mA limit on the -5 V rail and only supply regulated 5 V power to the screw terminals.&lt;/p&gt;
+&lt;/aside&gt;
+&lt;p&gt;This power supply is designed to sit on top of a breadboard, providing power from USB-C to your breadboard projects.
+The output select jumper sets the left power rail to either +5 V or -5 V.&lt;/p&gt;
+&lt;figure class="m-figure"&gt;
+&lt;img alt="Output select jumper set to +5 (left rail at +5 V, green LED) and to -5 (left rail at -5 V, red LED). The right rail is at +5 V in both." src="https://light655.github.io/data/split-rail-breadboard-power-supply/config_side_by_side.webp" /&gt;
+&lt;figcaption&gt;Output select jumper settings&lt;div class="m-figure-description"&gt;
+Set output select jumper to +5 to get +5 V on the left rail, which is indicated by the green LED.
+Set output select jumper to -5 to get -5 V on the left rail, which is indicated by the red LED.
+The right rail stays at +5 V in both configurations.&lt;/div&gt;
+&lt;/figcaption&gt;
+&lt;/figure&gt;
+&lt;/section&gt;
+&lt;section id="breadboard-compatibility"&gt;
+&lt;h2&gt;Breadboard compatibility&lt;/h2&gt;
+&lt;p&gt;Fits standard 400-point and 830-point (MB-102) solderless breadboards with power rails on both sides.&lt;/p&gt;
+&lt;img alt="Compatible breadboards: a half-size and a full-size board with power rails on both sides. Not compatible: a mini breadboard without power rails." class="m-image" src="https://light655.github.io/data/split-rail-breadboard-power-supply/compatible_breadboards.webp" /&gt;
+&lt;img alt="Breadboard holes used by the power supply, with d1 marked between the inner holes of the two power rails and d2 between the top and bottom holes of a rail. The left rail is labelled +5/-5 V and GND, and the right rail +5 V and GND." class="m-image" src="https://light655.github.io/data/split-rail-breadboard-power-supply/breadboard_d1_d2.webp" /&gt;
+&lt;div class="m-scroll"&gt;
+&lt;table class="m-table"&gt;
+&lt;thead&gt;
+&lt;tr&gt;&lt;th&gt;Dimension&lt;/th&gt;
+&lt;th&gt;Value&lt;/th&gt;
+&lt;th&gt;Description&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;&lt;td&gt;Board size&lt;/td&gt;
+&lt;td&gt;55 × 31 mm&lt;/td&gt;
+&lt;td&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Pin pitch&lt;/td&gt;
+&lt;td&gt;2.54 mm (0.1&amp;quot;)&lt;/td&gt;
+&lt;td&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Left-to-right spacing (d1)&lt;/td&gt;
+&lt;td&gt;42.3 mm&lt;/td&gt;
+&lt;td&gt;Distance between the inner pins of the two power rails&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Top-to-bottom spacing (d2)&lt;/td&gt;
+&lt;td&gt;10.16 mm&lt;/td&gt;
+&lt;td&gt;The power supply occupies the top 5 holes of each power rail&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;/div&gt;
+&lt;/section&gt;
+&lt;section id="test-results"&gt;
+&lt;h2&gt;Test results&lt;/h2&gt;
+&lt;figure class="m-figure"&gt;
+&lt;img alt="Graph of the -5 V rail voltage against load current from 0 to 300 mA for four units. All four stay between -5.00 V and -5.06 V up to 110 mA, then rise to about -4.8 V at 250 mA." src="https://light655.github.io/data/split-rail-breadboard-power-supply/iv_curve.webp" /&gt;
+&lt;figcaption&gt;I-V curve of the -5 V rail&lt;div class="m-figure-description"&gt;
+Four units were measured at room temperature, powered from a USB-C charger.
+The output stays close to -5 V up to 110 mA, then drops to about -4.8 V at 250 mA.&lt;/div&gt;
+&lt;/figcaption&gt;
+&lt;/figure&gt;
+&lt;p&gt;See the &lt;a href="https://light655.github.io/Product/breadboard-power-supply-datasheet-r2.pdf"&gt;datasheet&lt;/a&gt; for the ripple waveforms and the test setup.&lt;/p&gt;
 &lt;/section&gt;
 &lt;section id="downloads"&gt;
 &lt;h2&gt;Downloads&lt;/h2&gt;
 &lt;ul&gt;
-&lt;li&gt;&lt;a href="https://light655.github.io/data/NVC_R2/NVC_R2.pdf"&gt;Datasheet&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://light655.github.io/Product/breadboard-power-supply-datasheet-r2.pdf"&gt;Datasheet&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://github.com/light655/plus-minus-5v-breadboard-power-supply-r2"&gt;Design files and test data on GitHub&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
 &lt;/section&gt;
 &lt;section id="links"&gt;
