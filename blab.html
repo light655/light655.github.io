@@ -67,7 +67,7 @@ because it will introduce current flow through this black wire and thus the seco
 This means that the Kelvin connection I made is basically useless.
 However, with the 10Ω resistance during testing, Kelvin connection is probably overkill in the first place.
 Therefore, the test result is still pretty accurate (<em>as long as you are only using one of the output</em>).</p>
-<img class="m-image" src="https://light655.github.io/data/74hc595-testing/74hc595-testing-breadboard-annotated.jpg" />
+<img class="m-image" src="https://light655.github.io/data/blab/20260114_74hc595_breadboard_annotated.jpg" />
 <p>I am planning on doing a test with all 8 outputs loaded, stay tuned!</p>
 </section>
 <hr />
@@ -264,7 +264,7 @@ So, I decided to measure the slew rate of the opamp.</p>
 <p>I connect the opamp as a voltage follower and powered it with ±15V.
 I feed the input with a 1kHz, 1Vpp square wave from my Analog Discovery 3 and measured the output.
 It turns out instead of the 13V/us on the datasheet, I got 0.58V/us.</p>
-<img class="m-image" src="https://light655.github.io/data/fake_tl082/fake_tl082.webp" />
+<img class="m-image" src="https://light655.github.io/data/blab/20260619_fake_tl082.webp" />
 <p>The <a href="https://www.eevblog.com/forum/projects/counterfeit-tl082/">folks on EEVblog forum</a> figured out that it should be an LM358 disguised as a TL082.
 I never thought I would be scammed by such a jellybean part.
 Now, I need to buy a proper high slew rate opamp.</p>
