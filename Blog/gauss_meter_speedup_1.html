@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en" prefix="og: http://ogp.me/ns#">
+<head>
+  <meta charset="UTF-8" />
+  <title>Making the USB 3D Gauss Meter faster, part 1: profiling and double buffering | light655</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:400,400i,600,600i%7CSource+Code+Pro:400,400i,600" />
+  <link rel="stylesheet" href="https://light655.github.io/static/m-dark.css" />
+  <link rel="canonical" href="https://light655.github.io/Blog/gauss_meter_speedup_1.html" />
+  <link href="https://light655.github.io/feeds/all.atom.xml" type="application/atom+xml" rel="alternate" title="light655" />
+  <link href="https://light655.github.io/feeds/blog.atom.xml" type="application/atom+xml" rel="alternate" title="light655 | Blog" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#cb4b16" />
+  <meta property="og:site_name" content="light655" />
+  <meta property="og:title" content="Making the USB 3D Gauss Meter faster, part 1: profiling and double buffering" />
+  <meta name="twitter:title" content="Making the USB 3D Gauss Meter faster, part 1: profiling and double buffering" />
+  <meta property="og:url" content="https://light655.github.io/Blog/gauss_meter_speedup_1.html" />
+  <meta property="og:description" content="Earlier this year, I made the USB 3D Gauss Meter. It measures the magnetic field on the x, y and z axes with a Texas Instruments TMAG5170 Hall effect sensor, and logs the measurement results directly to a computer. I built this around an STM32F103 MCU and wrote firmware with HAL libraries. The TMAG5170 can measure the 3D magnetic field at up to 10000 samples per second (sps), but my firmware was capped at 2500 sps in the first release. So, I&#39;m going to try making it run faster and hopefully reach the sensor&#39;s maximum speed. In this first part, I set up a way to measure the firmware&#39;s timing and remove an unnecessary copy of the measurement data." />
+  <meta name="twitter:description" content="Earlier this year, I made the USB 3D Gauss Meter. It measures the magnetic field on the x, y and z axes with a Texas Instruments TMAG5170 Hall effect sensor, and logs the measurement results directly to a computer. I built this around an STM32F103 MCU and wrote firmware with HAL libraries. The TMAG5170 can measure the 3D magnetic field at up to 10000 samples per second (sps), but my firmware was capped at 2500 sps in the first release. So, I&#39;m going to try making it run faster and hopefully reach the sensor&#39;s maximum speed. In this first part, I set up a way to measure the firmware&#39;s timing and remove an unnecessary copy of the measurement data." />
+  <meta name="twitter:card" content="summary" />
+  <meta property="og:type" content="article" />
+  <script data-goatcounter="https://light655.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<header><nav id="navigation">
+  <div class="m-container">
+    <div class="m-row">
+      <a href="https://light655.github.io/" id="m-navbar-brand" class="m-col-t-9 m-col-m-none m-left-m">light655</a>
+      <a id="m-navbar-show" href="#navigation" title="Show navigation" class="m-col-t-3 m-hide-m m-text-right"></a>
+      <a id="m-navbar-hide" href="#" title="Hide navigation" class="m-col-t-3 m-hide-m m-text-right"></a>
+      <div id="m-navbar-collapse" class="m-col-t-12 m-show-m m-col-m-none m-right-m">
+        <div class="m-row">
+          <ol class="m-col-t-6 m-col-m-none">
+            <li><a href="https://light655.github.io/blab.html">Blab</a></li>
+            <li><a href="https://light655.github.io/Blog/">Blog</a></li>
+          </ol>
+          <ol class="m-col-t-6 m-col-m-none" start="3">
+            <li><a href="https://light655.github.io/docs/">Documentation</a></li>
+            <li><a href="https://light655.github.io/Product/">Product</a></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</nav></header>
+<main>
+<div class="m-container">
+  <div class="m-row">
+    <article class="m-col-m-10 m-nopadb">
+      <header>
+        <h1><a href="https://light655.github.io/Blog/gauss_meter_speedup_1.html" rel="bookmark" title="Permalink to Making the USB 3D Gauss Meter faster, part 1: profiling and double buffering">
+          <time class="m-date" datetime="2026-12-17T00:00:00+08:00">
+            Dec <span class="m-date-day">17</span> 2026
+          </time>
+          Making the USB 3D Gauss Meter faster, part 1: profiling and double buffering
+        </a></h1>
+        <p>Earlier this year, I made the <a href="https://light655.github.io/Product/gauss_meter.html">USB 3D Gauss Meter</a>.
+        It measures the magnetic field on the x, y and z axes with a Texas Instruments <a href="https://www.ti.com/product/TMAG5170">TMAG5170</a> Hall effect sensor, and logs the measurement results directly to a computer.
+        I built this around an STM32F103 MCU and wrote firmware with HAL libraries.
+        The TMAG5170 can measure the 3D magnetic field at up to 10000 samples per second (sps), but my firmware was capped at 2500 sps in the first release.
+        So, I'm going to try making it run faster and hopefully reach the sensor's maximum speed.
+        In this first part, I set up a way to measure the firmware's timing and remove an unnecessary copy of the measurement data.</p>
+      </header>
+      <div class="m-clearfix-l"></div>
+<!-- content -->
+<figure class="m-figure">
+<img alt="The Gauss meter board on a desk, connected by USB-C to a laptop and by wires to a Raspberry Pi Pico 2 debug probe. Two oscilloscope probes clip onto wires soldered to the board, and a Rigol DHO814 oscilloscope behind it shows two channels of pulses." src="https://light655.github.io/data/gauss_meter/gauss_meter_speedup_test_setup.webp" />
+<figcaption>Measuring the firmware's timing with an oscilloscope<div class="m-figure-description">
+The meter is powered and connected to the laptop through USB-C, and a Raspberry Pi Pico 2 running the debugprobe firmware programs the STM32.
+Two oscilloscope probes measure PB0 and PB1 through wires soldered to the board.</div>
+</figcaption>
+</figure>
+<section id="the-test-setup">
+<h2>The test setup</h2>
+<p>To reach 10000 sps, every sample must finish within 100 µs, so I need to precisely measure how long the code takes to run.</p>
+<p>My plan is to set a GPIO high when the section of code that I'm interested in runs, and measure its width with an oscilloscope.
+The hardware design has a bunch of GPIOs left, but I didn't connect any test pads to them, and it was very difficult to probe those tiny pins on the LQFP package.
+So, my solution is to desolder the LEDs and their resistors, and solder wires to PB0 and PB1.
+These two wires are then connected to oscilloscope probes through my <em>probing sugar cube</em>.
+I am measuring with the probes set to X10 mode to maximise the bandwidth.</p>
+<p>The meter PCB is connected to my laptop through two connections.
+The first is the USB Type-C port, through which it communicates with my laptop.
+The second is a Raspberry Pi Pico 2 running the <a href="https://github.com/raspberrypi/debugprobe">debugprobe firmware</a>, which programs the STM32.
+SWD debugging is not used here, because I need the firmware to run at full speed with the optimisation that is not enabled in the debug build.</p>
+</section>
+<section id="how-the-code-works">
+<h2>How the code works</h2>
+<p>Before we start testing, let's look at how the firmware works.</p>
+<p>After being signalled by the host computer to start measuring, the firmware puts the TMAG5170 into continuous measurement mode.
+The Hall sensor runs at the selected sampling rate and raises an interrupt each time a measurement is completed.
+The measurement loop waits for this interrupt and then reads the measurement data from the TMAG5170 into an array.
+The firmware accumulates 64 measurements and sends them over USB in one batch.
+Each USB packet has some overhead: the first and last few bytes are not data bytes.
+Thus, sending the data in batches reduces the number of transfers and packet overhead, and more of the USB bandwidth carries measurement data.</p>
+<figure class="m-figure">
+<img alt="Flowchart of the measurement loop. The loop waits for an interrupt from the TMAG5170, reads the sensor, and repeats until 64 measurements are stored, then sends the batch over USB and starts again." src="https://light655.github.io/data/gauss_meter/gauss-meter-loop.webp" />
+<figcaption>The measurement loop in the firmware</figcaption>
+</figure>
+</section>
+<section id="cmake-build-preset">
+<h2>CMake build preset</h2>
+<p>I used STM32CubeMX to generate a CMake project to write the firmware.
+It made two CMake build presets: debug and release.
+Back when I was developing the logging software, I found that the release build ran faster and could reach 5000 sps, but the debug preset could only do 2500 sps.
+This is expected as the debug build has a lower level of <a href="https://gcc.gnu.org/onlinedocs/gcc/Optimize-Options.html">optimisation</a>, so that the binary is closer to the C source code.
+I shipped the meters with the debug firmware, because I worried the release build might behave differently, so they were stuck with 2500 sps.</p>
+<aside class="m-note m-info">
+I don't know why I worried about this.
+The two presets are supposed to behave the same, and I should have tested with the release build before shipping it.</aside>
+<p>Now I want the meter to run at the sensor's full speed, so I need to test with the release build, or something very close to it.
+With Claude's help, I created a <em>profile</em> preset, which is based on the release preset and adds a compile definition, so my code can repurpose PB0 and PB1 to measure the speed.</p>
+<div class="m-scroll">
+<table class="m-table">
+<thead>
+<tr><th>Preset</th>
+<th>Optimisation</th>
+<th>Compile definition</th>
+<th>PB0 and PB1</th>
+</tr>
+</thead>
+<tbody>
+<tr><td>Debug</td>
+<td><code>-O0</code></td>
+<td><code>DEBUG</code></td>
+<td>LEDs</td>
+</tr>
+<tr><td>Release</td>
+<td><code>-Os</code></td>
+<td>None</td>
+<td>LEDs</td>
+</tr>
+<tr><td>Profile</td>
+<td><code>-Os</code></td>
+<td><code>PROFILING</code></td>
+<td>Timing outputs</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The profile preset is added to <code>CMakePresets.json</code> (see the <a href="https://cmake.org/cmake/help/latest/manual/cmake-presets.7.html">CMake presets documentation</a>).
+It inherits everything from the release preset and only sets the <code>PROFILING</code> CMake variable.</p>
+<pre class="m-code"><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Profile&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;inherits&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Release&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;cacheVariables&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;PROFILING&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ON&quot;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span></pre>
+<p>A build preset with the same name goes in the <code>buildPresets</code> list:</p>
+<pre class="m-code"><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Profile&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;configurePreset&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Profile&quot;</span>
+<span class="p">}</span></pre>
+<p>In <code>CMakeLists.txt</code>, the <code>PROFILING</code> variable becomes the <code>PROFILING</code> compile definition when the profile preset is used:</p>
+<pre class="m-code"><span class="nb">target_compile_definitions</span><span class="p">(</span><span class="o">${</span><span class="nv">CMAKE_PROJECT_NAME</span><span class="o">}</span><span class="w"> </span><span class="s">PRIVATE</span>
+<span class="w">    </span><span class="c"># Add user defined symbols</span>
+<span class="w">    </span><span class="o">$&lt;</span><span class="nv">$&lt;BOOL:${PROFILING}</span><span class="o">&gt;</span><span class="s">:PROFILING&gt;</span>
+<span class="p">)</span></pre>
+<p>So, when I compile with the profile preset, it gives me the same level of optimisation as the release build, but I can toggle PB0 and PB1 to measure the speed.</p>
+</section>
+<section id="macros-to-make-toggling-fast">
+<h2>Macros to make toggling fast</h2>
+<p>Normally, toggling a GPIO is done with the <code>HAL_GPIO_WritePin()</code> function, but each function call adds a little time.
+Writing directly to the GPIO registers lets me measure the timing more precisely.
+So, I wrote some macros to do this.</p>
+<pre class="m-code"><span class="cp">#ifndef PROFILING_H</span>
+<span class="cp">#define PROFILING_H</span>
+
+<span class="cp">#ifdef PROFILING</span>
+<span class="c1">// this dummy ASM instruction prevents the compiler from</span>
+<span class="c1">// moving instructions across this barrier</span>
+<span class="c1">// note that PROF_WRITE only works on GPIOB</span>
+<span class="cp">#define PROF_WRITE(v) do { \</span>
+<span class="cp">        __asm volatile(&quot;&quot; ::: &quot;memory&quot;); \</span>
+<span class="cp">        GPIOB-&gt;BSRR = (v); \</span>
+<span class="cp">        __asm volatile(&quot;&quot; ::: &quot;memory&quot;); \</span>
+<span class="cp">    } while (0)</span>
+<span class="cp">#else</span>
+<span class="c1">// PROF_WRITE does nothing outside of the profiling build</span>
+<span class="cp">#define PROF_WRITE(v) do { } while (0)</span>
+<span class="cp">#endif</span>
+
+<span class="cp">#define PROF0_HIGH() PROF_WRITE(GPIO_BSRR_BS0)  </span><span class="c1">// sets PB0 high</span>
+<span class="cp">#define PROF0_LOW()  PROF_WRITE(GPIO_BSRR_BR0)  </span><span class="c1">// sets PB0 low</span>
+<span class="cp">#define PROF1_HIGH() PROF_WRITE(GPIO_BSRR_BS1)  </span><span class="c1">// sets PB1 high</span>
+<span class="cp">#define PROF1_LOW()  PROF_WRITE(GPIO_BSRR_BR1)  </span><span class="c1">// sets PB1 low</span>
+
+<span class="cp">#endif</span></pre>
+<p>As Claude suggested, I added a dummy <a href="https://gcc.gnu.org/onlinedocs/gcc/Extended-Asm.html">assembly instruction</a> with a <code>&quot;memory&quot;</code> clobber to prevent the compiler from moving instructions around, so that the pin changes exactly where we put the macros.
+Then, I directly write to the bit set/reset register (BSRR) of GPIOB to change the state of the pin and produce pulses that we can time the code with.
+BSRR is described in the GPIO chapter of the <a href="https://www.st.com/resource/en/reference_manual/rm0008-stm32f101xx-stm32f102xx-stm32f103xx-stm32f105xx-and-stm32f107xx-advanced-armbased-32bit-mcus-stmicroelectronics.pdf">STM32F103 reference manual</a>.</p>
+</section>
+<section id="initial-testing">
+<h2>Initial testing</h2>
+<p>First of all, the LED code in <code>app_main.cpp</code> is turned off in the profile build, so it doesn't interfere with the timing signals:</p>
+<pre class="m-code"><span class="cp">#ifndef PROFILING</span>
+<span class="w">    </span><span class="n">HAL_GPIO_WritePin</span><span class="p">(</span><span class="n">GPIOB</span><span class="p">,</span><span class="w"> </span><span class="n">GPIO_PIN_0</span><span class="p">,</span><span class="w"> </span><span class="n">GPIO_PIN_SET</span><span class="p">);</span><span class="w"> </span><span class="c1">// measuring indicator</span>
+<span class="cp">#endif</span></pre>
+<p>Then, I put the macros around the sections of code that I'm interested in.
+PB0 is set high for the whole measurement routine after the interrupt sets <code>alert_flag</code>.
+PB1 is set high when 64 measurements have been collected and are about to be sent over USB.
+If you are interested in the testing code, that version of the file can be found on <a href="https://github.com/light655/USB-3D-Gauss-Meter/blob/ea86a6420327c05d6e9ac2cf0d7ac96ba3e91341/firmware/gauss-meter-fwv2/Core/Src/app_main.cpp">GitHub</a>.</p>
+<pre class="m-code"><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="kt">int</span><span class="w"> </span><span class="n">index</span><span class="p">;</span>
+<span class="k">while</span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">max_measurements</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">start_measurement_flag</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">while</span><span class="p">(</span><span class="o">!</span><span class="n">alert_flag</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">start_measurement_flag</span><span class="p">);</span>
+<span class="w">        </span><span class="c1">// wait for alert flag to be set by EXTI interrupt</span>
+<span class="w">    </span><span class="k">if</span><span class="p">(</span><span class="o">!</span><span class="n">start_measurement_flag</span><span class="p">)</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
+<span class="w">    </span><span class="n">alert_flag</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">    </span><span class="c1">// reset alert flag</span>
+<span class="cp">#ifdef PROFILING</span>
+<span class="w">    </span><span class="n">PROF0_HIGH</span><span class="p">();</span>
+<span class="cp">#endif</span>
+<span class="w">    </span><span class="n">index</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">USB_BATCH_SIZE</span><span class="p">;</span>
+<span class="w">    </span><span class="n">frames</span><span class="p">[</span><span class="n">index</span><span class="p">].</span><span class="n">S</span><span class="p">.</span><span class="n">t1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">GetMicros</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">t0</span><span class="p">;</span>
+<span class="w">    </span><span class="n">frames</span><span class="p">[</span><span class="n">index</span><span class="p">].</span><span class="n">S</span><span class="p">.</span><span class="n">Bx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">myTMAG</span><span class="p">.</span><span class="n">readXRaw</span><span class="p">();</span>
+<span class="w">    </span><span class="n">frames</span><span class="p">[</span><span class="n">index</span><span class="p">].</span><span class="n">S</span><span class="p">.</span><span class="n">By</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">myTMAG</span><span class="p">.</span><span class="n">readYRaw</span><span class="p">();</span>
+<span class="w">    </span><span class="n">frames</span><span class="p">[</span><span class="n">index</span><span class="p">].</span><span class="n">S</span><span class="p">.</span><span class="n">Bz</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">myTMAG</span><span class="p">.</span><span class="n">readZRaw</span><span class="p">();</span>
+
+<span class="w">    </span><span class="k">if</span><span class="p">((</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">USB_BATCH_SIZE</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">   </span><span class="c1">// send batch of measurements through USB</span>
+<span class="w">        </span><span class="n">usb_tx_buf_len</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">USB_BATCH_SIZE</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="n">measure_frame</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">        </span><span class="n">usb_tx_buf</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">USB_BATCH_SIZE</span><span class="p">;</span>
+<span class="w">            </span><span class="c1">// first byte indicates number of frames in the batch</span>
+<span class="cp">#ifdef PROFILING</span>
+<span class="w">        </span><span class="n">PROF1_HIGH</span><span class="p">();</span>
+<span class="cp">#endif</span>
+<span class="w">        </span><span class="n">memcpy</span><span class="p">(</span><span class="n">usb_tx_buf</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">frames</span><span class="p">,</span><span class="w"> </span><span class="n">USB_BATCH_SIZE</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="n">measure_frame</span><span class="p">));</span>
+<span class="cp">#ifdef PROFILING</span>
+<span class="w">        </span><span class="n">PROF1_LOW</span><span class="p">();</span>
+<span class="cp">#endif</span>
+<span class="w">        </span><span class="n">CDC_Transmit_FS</span><span class="p">(</span><span class="n">usb_tx_buf</span><span class="p">,</span><span class="w"> </span><span class="n">usb_tx_buf_len</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="n">i</span><span class="o">++</span><span class="p">;</span>
+<span class="cp">#ifdef PROFILING</span>
+<span class="w">    </span><span class="n">PROF0_LOW</span><span class="p">();</span>
+<span class="cp">#endif</span>
+<span class="p">}</span></pre>
+<p>By measuring the length of the pulses on PB0 and PB1 with an oscilloscope, we can see how long each section of code takes to run.
+The capture shows that the <code>memcpy()</code> line takes the most time, because it copies one byte at a time.
+<code>CDC_Transmit_FS()</code> takes very little time, because it only copies the first 64 bytes (the largest packet a Full Speed bulk endpoint can carry) into the USB peripheral.
+The rest of the 769-byte batch is copied in by the USB interrupt each time the previous packet finishes transmitting, so this work is spread across the next few samples.</p>
+<figure class="m-figure">
+<img alt="Oscilloscope capture at 200 µs per division. Channel 1 pulses high for about 100 µs every 200 µs, one pulse per sample. Channel 2 goes high for about 120 µs at the trigger point while a batch is copied, and channel 1 stays high through it." src="https://light655.github.io/data/gauss_meter/gauss_meter_speedup_scope_memcpy.webp" />
+<figcaption>Sampling at 5000 sps with <code>memcpy()</code><div class="m-figure-description">
+CH1 (yellow) is PB0, high during the whole measurement routine after the interrupt.
+CH2 (cyan) is PB1, high during the <code>memcpy()</code> of a full batch.</div>
+</figcaption>
+</figure>
+<p><code>memcpy()</code> takes around 120 µs to finish, while a normal measurement routine takes around 100 µs.
+So, to make the firmware fast enough to reach 10000 sps, we need to optimise two things:</p>
+<ul>
+<li>Stop spending so much time copying data with <code>memcpy()</code></li>
+<li>Shorten each measurement routine to below 100 µs</li>
+</ul>
+</section>
+<section id="double-buffering-throwing-away-memcpy">
+<h2>Double buffering: throwing away memcpy()</h2>
+<p><code>memcpy()</code> is redundant in the firmware, because it only copies data from one array (<code>frames</code>) to another (<code>usb_tx_buf</code>).
+The reason behind having two arrays is that the content of <code>usb_tx_buf</code> is copied into the USB peripheral in 64-byte chunks when a USB interrupt is raised.
+If the firmware directly writes new measurements to it during sending, it may overwrite data that hasn't been copied into the USB peripheral.</p>
+<p>So, we still need two arrays, but we don't need to copy the data between them.
+Once a batch is full, we swap their roles: send the first array over USB and write new measurements to the second array.
+The key here is that we swap their roles instead of moving data from the first array to the second.
+This is called <a href="https://en.wikipedia.org/wiki/Multiple_buffering">double buffering</a>.</p>
+<p>To make this possible, I created a structure <code>usb_batch</code> to hold each batch.
+There is a length byte directly before the batch data array, so the two can be sent as one block.
+Also, Claude suggested making everything 4-byte aligned so that writing data into the array stays fast, and added checks that run at compile time.</p>
+<pre class="m-code"><span class="k">struct</span><span class="w"> </span><span class="nc">__attribute__</span><span class="p">((</span><span class="n">aligned</span><span class="p">(</span><span class="mi">4</span><span class="p">)))</span><span class="w"> </span><span class="n">usb_batch</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// struct to hold the data that will be sent through USB at once</span>
+<span class="w">    </span><span class="kt">uint8_t</span><span class="w"> </span><span class="n">pad</span><span class="p">[</span><span class="mi">3</span><span class="p">];</span>
+<span class="w">    </span><span class="kt">uint8_t</span><span class="w"> </span><span class="n">count</span><span class="p">;</span>
+<span class="w">    </span><span class="n">measure_frame</span><span class="w"> </span><span class="n">frames</span><span class="p">[</span><span class="n">USB_BATCH_SIZE</span><span class="p">];</span>
+<span class="p">};</span>
+<span class="k">static_assert</span><span class="p">(</span><span class="k">alignof</span><span class="p">(</span><span class="n">usb_batch</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;usb_batch must be 4-byte aligned&quot;</span><span class="p">);</span>
+<span class="k">static_assert</span><span class="p">(</span><span class="n">offsetof</span><span class="p">(</span><span class="n">usb_batch</span><span class="p">,</span><span class="w"> </span><span class="n">count</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;count must sit just before frames&quot;</span><span class="p">);</span>
+<span class="k">static_assert</span><span class="p">(</span><span class="n">offsetof</span><span class="p">(</span><span class="n">usb_batch</span><span class="p">,</span><span class="w"> </span><span class="n">frames</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;frames must be 4-byte aligned&quot;</span><span class="p">);</span>
+
+<span class="k">static</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">usb_batch</span><span class="w"> </span><span class="n">batches</span><span class="p">[</span><span class="mi">2</span><span class="p">];</span>
+<span class="w">    </span><span class="c1">// two batches to prevent writing and reading at the same time</span></pre>
+<p><code>measure_frame</code> is a union of a structure with a char array that holds one measurement, and <code>batches</code> holds the two structures that we're going to write measurements to and send data from.</p>
+<p>We can then use a variable <code>which_batch</code> to record which batch we are currently writing to.
+During the measurement, we write the data read from the TMAG5170 directly to the batch indicated with <code>which_batch</code>.
+When the batch is full, we call <code>CDC_Transmit_FS()</code> to start sending it over USB, and then switch to the other batch by <code>which_batch ^= 1</code>.
+The next measurements will be written to the other batch, and the data being sent over USB won't be corrupted.</p>
+<pre class="m-code"><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="kt">int</span><span class="w"> </span><span class="n">index</span><span class="p">;</span>
+<span class="kt">int</span><span class="w"> </span><span class="n">which_batch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="k">struct</span><span class="w"> </span><span class="nc">usb_batch</span><span class="w"> </span><span class="o">*</span><span class="n">writing_batch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">batches</span><span class="p">[</span><span class="n">which_batch</span><span class="p">];</span>
+<span class="k">while</span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">max_measurements</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">start_measurement_flag</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">while</span><span class="p">(</span><span class="o">!</span><span class="n">alert_flag</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">start_measurement_flag</span><span class="p">);</span>
+<span class="w">        </span><span class="c1">// wait for alert flag to be set by EXTI interrupt</span>
+<span class="w">    </span><span class="k">if</span><span class="p">(</span><span class="o">!</span><span class="n">start_measurement_flag</span><span class="p">)</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
+<span class="w">    </span><span class="n">alert_flag</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">    </span><span class="c1">// reset alert flag</span>
+<span class="cp">#ifdef PROFILING</span>
+<span class="w">    </span><span class="n">PROF0_HIGH</span><span class="p">();</span>
+<span class="cp">#endif</span>
+<span class="w">    </span><span class="n">index</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">USB_BATCH_SIZE</span><span class="p">;</span>
+<span class="w">    </span><span class="k">union</span><span class="w"> </span><span class="nc">measure_frame</span><span class="w"> </span><span class="o">*</span><span class="n">this_frame</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">writing_batch</span><span class="o">-&gt;</span><span class="n">frames</span><span class="p">[</span><span class="n">index</span><span class="p">];</span>
+
+<span class="w">    </span><span class="n">this_frame</span><span class="o">-&gt;</span><span class="n">S</span><span class="p">.</span><span class="n">t1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">GetMicros</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">t0</span><span class="p">;</span>
+<span class="w">    </span><span class="n">this_frame</span><span class="o">-&gt;</span><span class="n">S</span><span class="p">.</span><span class="n">Bx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">myTMAG</span><span class="p">.</span><span class="n">readXRaw</span><span class="p">();</span>
+<span class="w">    </span><span class="n">this_frame</span><span class="o">-&gt;</span><span class="n">S</span><span class="p">.</span><span class="n">By</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">myTMAG</span><span class="p">.</span><span class="n">readYRaw</span><span class="p">();</span>
+<span class="w">    </span><span class="n">this_frame</span><span class="o">-&gt;</span><span class="n">S</span><span class="p">.</span><span class="n">Bz</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">myTMAG</span><span class="p">.</span><span class="n">readZRaw</span><span class="p">();</span>
+
+<span class="w">    </span><span class="k">if</span><span class="p">((</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">USB_BATCH_SIZE</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">   </span><span class="c1">// send batch of measurements through USB</span>
+<span class="cp">#ifdef PROFILING</span>
+<span class="w">        </span><span class="n">PROF1_HIGH</span><span class="p">();</span>
+<span class="cp">#endif</span>
+<span class="w">        </span><span class="n">writing_batch</span><span class="o">-&gt;</span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">USB_BATCH_SIZE</span><span class="p">;</span>
+<span class="w">        </span><span class="kt">uint16_t</span><span class="w"> </span><span class="n">len</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">USB_BATCH_SIZE</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="n">measure_frame</span><span class="p">);</span>
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">CDC_Transmit_FS</span><span class="p">(</span><span class="o">&amp;</span><span class="n">writing_batch</span><span class="o">-&gt;</span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="n">len</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">USBD_BUSY</span><span class="p">);</span>
+<span class="w">            </span><span class="c1">// wait if the previous batch is still going out</span>
+<span class="w">        </span><span class="n">which_batch</span><span class="w"> </span><span class="o">^=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w">   </span><span class="c1">// switch to the other batch</span>
+<span class="w">        </span><span class="n">writing_batch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">batches</span><span class="p">[</span><span class="n">which_batch</span><span class="p">];</span>
+<span class="cp">#ifdef PROFILING</span>
+<span class="w">        </span><span class="n">PROF1_LOW</span><span class="p">();</span>
+<span class="cp">#endif</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="n">i</span><span class="o">++</span><span class="p">;</span>
+<span class="cp">#ifdef PROFILING</span>
+<span class="w">    </span><span class="n">PROF0_LOW</span><span class="p">();</span>
+<span class="cp">#endif</span>
+<span class="p">}</span></pre>
+<p>We use the oscilloscope to measure how long the whole measurement routine and the code that initiates the USB transmission take.</p>
+<figure class="m-figure">
+<img alt="Oscilloscope capture at 200 µs per division. Channel 1 pulses high about every 200 µs, one pulse per sample, with a measured width of 106 µs. Channel 2 shows only a narrow pulse about 12 µs wide at the trigger point where a batch is sent. Cursors measure 118 µs across a wider channel 1 pulse just after the send." src="https://light655.github.io/data/gauss_meter/gauss_meter_speedup_scope_double_buffer.webp" />
+<figcaption>Sampling at 5000 sps with double buffering<div class="m-figure-description">
+CH1 (yellow) is PB0, high during the whole measurement routine after the interrupt.
+CH2 (cyan) is PB1, high while the batch transmission is started.</div>
+</figcaption>
+</figure>
+<p>We can see that starting the transmission (cyan) now takes about 12 µs, and the whole measurement routine (yellow) takes just over 100 µs.</p>
+</section>
+<section id="summary">
+<h2>Summary</h2>
+<p>We've created a profiling build preset based on the release preset, and generated GPIO pulses to measure the timing of the code.
+Using double buffering, we removed <code>memcpy()</code> and shortened the extra time at the end of a batch from about 120 µs to about 12 µs.
+With the compiler optimisation in the release (and profile) presets, and the removal of the array copying, each sample finishes within 200 µs when running at 5000 sps.</p>
+<p>To get to 10000 sps, each measurement routine has to finish in less than 100 µs.
+In part 2, I'll shorten the measurement routine by speeding up the reads from the TMAG5170.</p>
+</section>
+<section id="references">
+<h2>References</h2>
+<ul>
+<li><a href="https://www.ti.com/product/TMAG5170">TMAG5170 product page</a>, with the datasheet.
+I also wrote about the sensor in an <a href="https://light655.github.io/Blog/TMAG5170.html">earlier post</a>.</li>
+<li><a href="https://www.st.com/resource/en/reference_manual/rm0008-stm32f101xx-stm32f102xx-stm32f103xx-stm32f105xx-and-stm32f107xx-advanced-armbased-32bit-mcus-stmicroelectronics.pdf">RM0008 reference manual for the STM32F103</a>.
+The bit set/reset register (GPIOx_BSRR) is described in section 9.2.5.</li>
+<li><a href="https://cmake.org/cmake/help/latest/manual/cmake-presets.7.html">CMake presets documentation</a></li>
+<li>GCC manual: <a href="https://gcc.gnu.org/onlinedocs/gcc/Optimize-Options.html">Options that control optimization</a> and <a href="https://gcc.gnu.org/onlinedocs/gcc/Extended-Asm.html">Extended asm</a>.
+The <code>&quot;memory&quot;</code> clobber is explained under &quot;Clobbers and Scratch Registers&quot;.</li>
+<li>Wikipedia: <a href="https://en.wikipedia.org/wiki/Multiple_buffering">Multiple buffering</a></li>
+<li><a href="https://github.com/raspberrypi/debugprobe">Raspberry Pi debugprobe firmware</a></li>
+<li><a href="https://github.com/light655/USB-3D-Gauss-Meter">USB 3D Gauss Meter GitHub repository</a>.
+The testing code with <code>memcpy()</code> is in <a href="https://github.com/light655/USB-3D-Gauss-Meter/blob/ea86a6420327c05d6e9ac2cf0d7ac96ba3e91341/firmware/gauss-meter-fwv2/Core/Src/app_main.cpp">this version of app_main.cpp</a>.</li>
+</ul>
+</section>
+<!-- /content -->
+      <footer>
+        <p>Posted by <a href="https://light655.github.io/author/liang-yu-chen.html">Liang-Yu Chen</a> on <time datetime="2026-12-17T00:00:00+08:00">Thu 17 December 2026</time> in <a href="https://light655.github.io/Blog/">Blog</a>. <span class="m-label m-success">updated <time datetime="2026-12-17T00:00:00+08:00">Thu 17 December 2026</time></span> Tags: <a href="https://light655.github.io/tag/stm32.html">STM32</a>, <a href="https://light655.github.io/tag/tmag5170.html">TMAG5170</a>.</p>
+      </footer>
+    </article>
+<!--     <nav class="m-navpanel m-col-m-2">
+      <h3>Categories</h3>
+      <ol class="m-block-bar-m">
+        <li><a href="https://light655.github.io/Blog/">Blog</a></li>
+        <li><a href="https://light655.github.io/Product/">Product</a></li>
+      </ol>
+      <h3>Tag cloud</h3>
+      <ul class="m-tagcloud">
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/arduino.html">Arduino</a></li>
+        <li class="m-tag-4"><a href="https://light655.github.io/tag/breadboard.html">Breadboard</a></li>
+        <li class="m-tag-3"><a href="https://light655.github.io/tag/debugging.html">Debugging</a></li>
+        <li class="m-tag-3"><a href="https://light655.github.io/tag/kicad.html">KiCad</a></li>
+        <li class="m-tag-3"><a href="https://light655.github.io/tag/logic-ic.html">Logic IC</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/power.html">Power</a></li>
+        <li class="m-tag-3"><a href="https://light655.github.io/tag/raspberry-pi-pico.html">Raspberry Pi Pico</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/spice.html">SPICE</a></li>
+        <li class="m-tag-5"><a href="https://light655.github.io/tag/stm32.html">STM32</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/timer.html">Timer</a></li>
+        <li class="m-tag-3"><a href="https://light655.github.io/tag/tmag5170.html">TMAG5170</a></li>
+        <li class="m-tag-2"><a href="https://light655.github.io/tag/vscode.html">VSCode</a></li>
+      </ul>
+    </nav>
+  </div>
+</div>
+ -->
+</main>
+<footer><nav>
+  <div class="m-container">
+    <div class="m-row">
+      <div class="m-col-l-10 m-push-l-1">
+        <p>light655. Powered by <a href="https://getpelican.com">Pelican</a> and <a href="https://mcss.mosra.cz">m.css</a>.
+        <a href="/feeds/all.atom.xml">Atom feed</a></p>
+      </div>
+    </div>
+  </div>
+</nav></footer>
+</body>
+</html>

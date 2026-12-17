@@ -47,6 +47,27 @@
       </div>
       <article>
         <header>
+          <h1><a href="https://light655.github.io/Blog/gauss_meter_speedup_1.html" rel="bookmark" title="Permalink to Making the USB 3D Gauss Meter faster, part 1: profiling and double buffering">
+            <time class="m-date" datetime="2026-12-17T00:00:00+08:00">
+              Dec <span class="m-date-day">17</span> 2026
+            </time>
+            Making the USB 3D Gauss Meter faster, part 1: profiling and double buffering
+          </a></h1>
+              <p>Earlier this year, I made the <a href="https://light655.github.io/Product/gauss_meter.html">USB 3D Gauss Meter</a>.
+          It measures the magnetic field on the x, y and z axes with a Texas Instruments <a href="https://www.ti.com/product/TMAG5170">TMAG5170</a> Hall effect sensor, and logs the measurement results directly to a computer.
+          I built this around an STM32F103 MCU and wrote firmware with HAL libraries.
+          The TMAG5170 can measure the 3D magnetic field at up to 10000 samples per second (sps), but my firmware was capped at 2500 sps in the first release.
+          So, I'm going to try making it run faster and hopefully reach the sensor's maximum speed.
+          In this first part, I set up a way to measure the firmware's timing and remove an unnecessary copy of the measurement data.</p>
+              <img alt="" class="m-image" src= "https://light655.github.io/data/gauss_meter/gauss_meter_speedup_test_setup.webp"/>
+        </header>
+        <footer>
+          <p>Posted by <a href="https://light655.github.io/author/liang-yu-chen.html">Liang-Yu Chen</a> on <time datetime="2026-12-17T00:00:00+08:00">Thu 17 December 2026</time> in <a href="https://light655.github.io/Blog/">Blog</a>. <span class="m-label m-success">updated <time datetime="2026-12-17T00:00:00+08:00">Thu 17 December 2026</time></span> Tags: <a href="https://light655.github.io/tag/stm32.html">STM32</a>, <a href="https://light655.github.io/tag/tmag5170.html">TMAG5170</a>.</p>
+        </footer>
+        <div class="m-clearfix-l"></div>
+      </article>
+      <article>
+        <header>
           <h1><a href="https://light655.github.io/Blog/stm32h755zi_debug.html" rel="bookmark" title="Permalink to Setting up VSCode for debugging STM32H755ZI dual-core microcontroller.">
             <time class="m-date" datetime="2026-09-13T00:00:00+08:00">
               Sep <span class="m-date-day">13</span> 2026
@@ -156,7 +177,7 @@
         <li class="m-tag-2"><a href="https://light655.github.io/tag/spice.html">SPICE</a></li>
         <li class="m-tag-5"><a href="https://light655.github.io/tag/stm32.html">STM32</a></li>
         <li class="m-tag-2"><a href="https://light655.github.io/tag/timer.html">Timer</a></li>
-        <li class="m-tag-2"><a href="https://light655.github.io/tag/tmag5170.html">TMAG5170</a></li>
+        <li class="m-tag-3"><a href="https://light655.github.io/tag/tmag5170.html">TMAG5170</a></li>
         <li class="m-tag-2"><a href="https://light655.github.io/tag/vscode.html">VSCode</a></li>
       </ul>
     </nav>
