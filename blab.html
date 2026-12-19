@@ -301,6 +301,58 @@ The waveform is a simple step from 0 V to 6 V at 100 ns and ends at 200 ns.</p>
 <p>Set the last timestamp of the PWL waveform later than the end of the simulation, otherwise Ngspice will set the waveform to 0 after that point.</p>
 </aside>
 </section>
+<section id="section-9">
+<h2>(2026/12/17)</h2>
+<p>Storage is ridiculously expensive these days, so I decided to go through my 4 TB backup drive and clean up some space.
+I scanned the hard drive with GNOME Disk Usage Analyzer (baobab) and found that my backup <code>pico</code> folder was 90.4 GB!
+Meanwhile, the same folder on my laptop is only 2.1 GB, even though it contains new Pico projects.</p>
+<img alt="Disk Usage Analyzer showing the pico folder on the backup drive at 90.4 GB, with pico-examples at 31.4 GB, pico-sdk at 13.0 GB and many project folders of about 1 GB each. Overlaid in the lower left: the properties of the pico folder on the laptop, with 94,008 items totalling 2.1 GB." class="m-image" src="https://light655.github.io/data/blab/20261217_pico_folder_size.webp" />
+<p>When I bought the drive, I formatted it with exFAT because I need to access it on both Windows and Linux machines.
+I used default settings for formatting, which gave me a 1 MiB cluster size.
+This means that no matter how small the actual file is, it's going to take up at least 1 MiB on the hard drive.</p>
+<p>The <code>pico</code> folder had about 31000 object files (<code>.o</code>), dependency files (<code>.d</code>) and CMake files in the build outputs.
+Each of them was only a few KB to a few tens of KB, but with the 1 MiB cluster size, the build outputs ended up taking almost 70 GB.</p>
+<table class="m-table">
+<thead>
+<tr><th>What</th>
+<th>Data</th>
+<th>On the drive</th>
+</tr>
+</thead>
+<tbody>
+<tr><td>Build outputs</td>
+<td>796 MB</td>
+<td>68.9 GB</td>
+</tr>
+<tr><td>C/C++ source and headers</td>
+<td>211 MB</td>
+<td>7.8 GB</td>
+</tr>
+<tr><td>Git history (<code>.git</code>)</td>
+<td>530 MB</td>
+<td>1.8 GB</td>
+</tr>
+<tr><td>Everything else</td>
+<td>306 MB</td>
+<td>12.0 GB</td>
+</tr>
+<tr><td>Total</td>
+<td>1.84 GB</td>
+<td>90.4 GB</td>
+</tr>
+</tbody>
+</table>
+<p>To solve this issue, I packed the backup <code>pico</code> folder into an archive.
+I also compressed the archive to make it smaller.
+This way, the exFAT file system sees one file of about 800 MB.
+There are no more small files under the <code>pico</code> folder taking up 1 MiB each, so I recovered almost 90 GB from my drive.</p>
+<aside class="m-note m-info">
+<h3>Today I learned:</h3>
+<p>Archive project folders before backing them up.
+Otherwise, things like Python venvs and C/C++ build outputs can waste a lot of space on the hard drive.
+Also, use a smaller exFAT cluster size on my next hard drive.</p>
+</aside>
+</section>
 <!-- /content -->
       </div>
     </div>
