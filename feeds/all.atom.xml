@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<feed xmlns="http://www.w3.org/2005/Atom"><title>light655</title><link href="https://light655.github.io/" rel="alternate"></link><link href="https://light655.github.io/feeds/all.atom.xml" rel="self"></link><id>https://light655.github.io/</id><updated>2026-12-17T00:00:00+08:00</updated><entry><title>Making the USB 3D Gauss Meter faster, part 1: profiling and double buffering</title><link href="https://light655.github.io/Blog/gauss_meter_speedup_1.html" rel="alternate"></link><published>2026-12-17T00:00:00+08:00</published><updated>2026-12-17T00:00:00+08:00</updated><author><name>Liang-Yu Chen</name></author><id>tag:light655.github.io,2026-12-17:/Blog/gauss_meter_speedup_1.html</id><summary type="html">&lt;p&gt;Earlier this year, I made the &lt;a href="https://light655.github.io/Product/gauss_meter.html"&gt;USB 3D Gauss Meter&lt;/a&gt;.
+<feed xmlns="http://www.w3.org/2005/Atom"><title>light655</title><link href="https://light655.github.io/" rel="alternate"></link><link href="https://light655.github.io/feeds/all.atom.xml" rel="self"></link><id>https://light655.github.io/</id><updated>2026-12-20T00:00:00+08:00</updated><entry><title>Making the USB 3D Gauss Meter faster, part 1: profiling and double buffering</title><link href="https://light655.github.io/Blog/gauss_meter_speedup_1.html" rel="alternate"></link><published>2026-12-17T00:00:00+08:00</published><updated>2026-12-17T00:00:00+08:00</updated><author><name>Liang-Yu Chen</name></author><id>tag:light655.github.io,2026-12-17:/Blog/gauss_meter_speedup_1.html</id><summary type="html">&lt;p&gt;Earlier this year, I made the &lt;a href="https://light655.github.io/Product/gauss_meter.html"&gt;USB 3D Gauss Meter&lt;/a&gt;.
 It measures the magnetic field on the x, y and z axes with a Texas Instruments &lt;a href="https://www.ti.com/product/TMAG5170"&gt;TMAG5170&lt;/a&gt; Hall effect sensor, and logs the measurement results directly to a computer.
 I built this around an STM32F103 MCU and wrote firmware with HAL libraries.
 The TMAG5170 can measure the 3D magnetic field at up to 10000 samples per second (sps), but my firmware was capped at 2500 sps in the first release.
@@ -401,69 +401,72 @@ The 2023 and 2024 controller boards are designed by me, and they use electrolumi
 The 2025 and 2026 controller boards are designed by younger students, and they use RGB LEDs.&lt;/div&gt;
 &lt;/figcaption&gt;
 &lt;/figure&gt;
-</content><category term="Blog"></category><category term="Raspberry Pi Pico"></category><category term="KiCad"></category></entry><entry><title>A GUI piece wise linear waveform editor.</title><link href="https://light655.github.io/Blog/pwl_editor.html" rel="alternate"></link><published>2026-09-26T00:00:00+08:00</published><updated>2026-11-01T00:00:00+08:00</updated><author><name>Liang-Yu Chen</name></author><id>tag:light655.github.io,2026-09-26:/Blog/pwl_editor.html</id><summary type="html">&lt;p&gt;A simple GUI waveform editor for creating piece wise linear (PWL) waveforms for SPICE simulation.&lt;/p&gt;
-</summary><content type="html">&lt;p&gt;Piece wise linear (PWL) waveforms are commonly used in SPICE simulations.
-It can be used to approximate a complex signal source at the input of the circuit.
-It is also used when simulating a load step at the output of the circuit.
-SPICE simulators only takes text input and the PWL waveforms becomes a long string of text.
+</content><category term="Blog"></category><category term="Raspberry Pi Pico"></category><category term="KiCad"></category></entry><entry><title>A GUI piecewise linear waveform editor</title><link href="https://light655.github.io/Blog/pwl_editor.html" rel="alternate"></link><published>2026-09-26T00:00:00+08:00</published><updated>2026-12-20T00:00:00+08:00</updated><author><name>Liang-Yu Chen</name></author><id>tag:light655.github.io,2026-09-26:/Blog/pwl_editor.html</id><summary type="html">&lt;p&gt;A simple GUI waveform editor for creating piecewise linear (PWL) waveforms for SPICE simulation.&lt;/p&gt;
+</summary><content type="html">&lt;p&gt;Piecewise linear (PWL) waveforms are commonly used in SPICE simulations.
+They can be used to approximate a complex signal source at the input of the circuit.
+They are also used when simulating a load step at the output of the circuit.
+SPICE simulators only take text input and the PWL waveforms become a long string of text.
 While it is possible to store the PWL waveform in another file, we still need to edit it as a text file.
 The editing process is non-intuitive and typically requires going back and forth between the editor and simulator a few times to get the correct waveform.&lt;/p&gt;
 &lt;p&gt;To solve this issue, (Gemini and) I coded a GUI-based PWL waveform editor.
 The waveform is displayed on a graph as you edit it, so you can get a good idea of the actual waveform.
 The points on the PWL waveform can be dragged around with your mouse or given explicit coordinates with your keyboard.
-The waveform can be saved to a CSV file and loaded to the SPICE simulator.&lt;/p&gt;
-&lt;img class="m-image" src="https://light655.github.io/data/pwl_editor/pwl_demo.webp" /&gt;
-&lt;section id="setup-from-source-code"&gt;
-&lt;h2&gt;Setup from source code.&lt;/h2&gt;
-&lt;p&gt;First, clone the repository from &lt;a href="https://github.com/light655/pwl_waveform_editor"&gt;my Github repository&lt;/a&gt;.&lt;/p&gt;
-&lt;pre class="m-code"&gt;git&lt;span class="w"&gt; &lt;/span&gt;clone&lt;span class="w"&gt; &lt;/span&gt;https://github.com/light655/pwl_waveform_editor.git&lt;/pre&gt;
+The waveform can be saved to a CSV file and loaded into the SPICE simulator.&lt;/p&gt;
+&lt;video class="m-image" style="height: auto; margin-bottom: 1rem; border-radius: 10px 10px 0 0" poster="https://light655.github.io/data/pwl_editor/pwl_demo_still.webp" width="674" height="592" autoplay loop muted playsinline controls aria-label="Demo of the PWL waveform editor. A pulse waveform is imported, then the view is zoomed by scrolling over the x and y axes and moved by dragging the canvas. A point is added by typing its coordinates and dragged with the mouse. Finally, Export is chosen from the File menu."&gt;&lt;source src="https://light655.github.io/data/pwl_editor/pwl_demo.webm" type="video/webm"&gt;&lt;/video&gt;&lt;section id="setup-from-source-code"&gt;
+&lt;h2&gt;Setup from source code&lt;/h2&gt;
+&lt;p&gt;First, clone &lt;a href="https://github.com/light655/pwl_waveform_editor"&gt;my GitHub repository&lt;/a&gt;.&lt;/p&gt;
+&lt;pre class="m-code"&gt;git&lt;span class="w"&gt; &lt;/span&gt;clone&lt;span class="w"&gt; &lt;/span&gt;https://github.com/light655/pwl_waveform_editor.git
+&lt;span class="nb"&gt;cd&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;pwl_waveform_editor&lt;/pre&gt;
 &lt;p&gt;Then, install the required Python packages.&lt;/p&gt;
 &lt;pre class="m-code"&gt;pip3&lt;span class="w"&gt; &lt;/span&gt;install&lt;span class="w"&gt; &lt;/span&gt;PySide6&lt;span class="w"&gt; &lt;/span&gt;pyqtgraph&lt;/pre&gt;
 &lt;p&gt;Finally, run the program.&lt;/p&gt;
 &lt;pre class="m-code"&gt;python3&lt;span class="w"&gt; &lt;/span&gt;main.py&lt;/pre&gt;
 &lt;/section&gt;
 &lt;section id="packaged-application"&gt;
-&lt;h2&gt;Packaged application.&lt;/h2&gt;
-&lt;p&gt;Sometimes, the SPICE server is cut-off from the internet and installing packages becomes a headache.
+&lt;h2&gt;Packaged application&lt;/h2&gt;
+&lt;p&gt;Sometimes, the SPICE server is cut off from the internet and installing packages becomes a headache.
 Therefore, I packaged the application into a single zipped file containing all the required packages with &lt;a href="https://nuitka.net/"&gt;Nuitka&lt;/a&gt;.
-The packaged application can be downloaded from the &lt;a href="https://github.com/light655/pwl_waveform_editor/releases"&gt;Github release page&lt;/a&gt; .&lt;/p&gt;
+The packaged application can be downloaded from the &lt;a href="https://github.com/light655/pwl_waveform_editor/releases"&gt;GitHub release page&lt;/a&gt;.&lt;/p&gt;
 &lt;p&gt;To install the packaged application, you only need to unzip the file and run &lt;code class="m-code"&gt;main.bin&lt;/code&gt; on Linux systems or &lt;code class="m-code"&gt;main.exe&lt;/code&gt; on Windows systems.&lt;/p&gt;
 &lt;/section&gt;
 &lt;section id="usage"&gt;
-&lt;h2&gt;Usage.&lt;/h2&gt;
+&lt;h2&gt;Usage&lt;/h2&gt;
 &lt;p&gt;After starting the program, you will see a blank canvas on which you can create the PWL waveform.
 The following hotkeys can be used to modify the points on the PWL waveform.
 These functions can also be accessed via the edit menu.
-SPICE unit multiplier is supported when typing in the coordinates.&lt;/p&gt;
+SPICE unit multipliers are supported when typing in the coordinates.&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;A - Add new point: type the coordinates of the new point.&lt;/li&gt;
 &lt;li&gt;D - Remove selected point.&lt;/li&gt;
 &lt;li&gt;M - Move selected point: type the coordinates of the new position of the point.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;You can use your mouse to select and drag around a point on the PWL waveform.
-Note that when dragging a point, its x coordinate is limited between the two adjacent points to preserve the order of the points.
-You can also use your mouse to drag around and zoom in and out the canvas.
-There is a hidden button on the bottom left of the canvas, you can press it to centre the waveform on the canvas.&lt;/p&gt;
-&lt;p&gt;A &lt;em&gt;Use Unit Multiplier&lt;/em&gt; option is implemented on the bottom left of the window.
-When checked, the coordinates displayed on the bottom right and exported into the CSV file will be formatted with SPICE unit multiplier.
+Note that when dragging a point, its x coordinate is limited to the range between the two adjacent points to preserve the order of the points.
+You can also use your mouse to drag the canvas around, and scroll over the x or y axis to zoom that axis.
+There is a hidden button on the bottom left of the canvas. You can press it to fit the whole waveform on the canvas.&lt;/p&gt;
+&lt;p&gt;An &lt;em&gt;Export with unit multipliers&lt;/em&gt; option is implemented on the bottom left of the window.
+When checked, the coordinates exported into the CSV file will be formatted with SPICE unit multipliers.
 To import or export the waveform, please use the options in the file menu.&lt;/p&gt;
+&lt;p&gt;This post describes version 0.1.1.
+Please refer to the &lt;a href="https://light655.github.io/docs/pwl-waveform-editor/"&gt;documentation&lt;/a&gt; for the full user guide and the changelog.&lt;/p&gt;
 &lt;/section&gt;
 &lt;section id="loading-pwl-waveform-into-ngspice-kicad"&gt;
-&lt;h2&gt;Loading PWL waveform into Ngspice/KiCad.&lt;/h2&gt;
-&lt;p&gt;I use Cadence Virtuoso for my school projects and loading a PWL file is as simple as choosing the &lt;code class="m-code"&gt;vpwlf&lt;/code&gt; or &lt;code class="m-code"&gt;ipwlf&lt;/code&gt; symbol and entering the filename.
+&lt;h2&gt;Loading PWL waveform into Ngspice/KiCad&lt;/h2&gt;
+&lt;p&gt;I use Cadence Virtuoso for my school projects and loading a PWL file is as simple as choosing the &lt;code class="m-code"&gt;vpwlf&lt;/code&gt; or &lt;code class="m-code"&gt;ipwlf&lt;/code&gt; symbol and entering the filename [&lt;a href="https://community.cadence.com/cadence_technology_forums/f/custom-ic-design/35602/using-a-file-for-vpwlf-source"&gt;ref&lt;/a&gt;].
 For projects outside of school, I use KiCad and Ngspice for simulation.
-Loading a PWL waveform (stored in a file) into Ngspice is a bit more trickier.
-We need to define a model using &lt;a href="https://ngspice.sourceforge.io/docs/ngspice-manual.pdf#subsection.8.2.9"&gt;Filesource&lt;/a&gt; and wrap it in code model element [&lt;a href="https://forum.kicad.info/t/how-to-load-a-pwl-signal-from-a-file-vpwl-source-error/69391/4"&gt;ref&lt;/a&gt;].
+Loading a PWL waveform (stored in a file) into Ngspice is a bit trickier.
+We need to define a model using &lt;a href="https://ngspice.sourceforge.io/docs/ngspice-manual.pdf#subsection.8.2.9"&gt;Filesource&lt;/a&gt; and wrap it in a code model element [&lt;a href="https://forum.kicad.info/t/how-to-load-a-pwl-signal-from-a-file-vpwl-source-error/69391/4"&gt;ref&lt;/a&gt;].
 Please refer to the &lt;a href="https://forum.kicad.info/t/how-to-load-a-pwl-signal-from-a-file-vpwl-source-error/69391/2"&gt;reference KiCad forum post&lt;/a&gt; for the wrapper code for PWL voltage source.&lt;/p&gt;
 &lt;p&gt;I need a current source in my simulation, so I will demonstrate how to create a PWL current source.
 &lt;code class="m-code"&gt;%i&lt;/code&gt; and &lt;code class="m-code"&gt;%id&lt;/code&gt; represent a current source.
 The former is single-ended, which has one node fixed to circuit ground.
-The latter is differential, both nodes can be connected to user specified nodes.
+The latter is differential: both nodes can be connected to user-specified nodes.
 We will use &lt;code class="m-code"&gt;%id&lt;/code&gt; to create a more versatile current source.&lt;/p&gt;
 &lt;pre class="m-code"&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;subckt&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;i_load&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;i_in&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;i_out&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;params&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;infile&lt;/span&gt;&lt;span class="p"&gt;=&lt;/span&gt;&lt;span class="err"&gt;&amp;#39;&lt;/span&gt;&lt;span class="nx"&gt;infile&lt;/span&gt;&lt;span class="err"&gt;&amp;#39;&lt;/span&gt;
 &lt;span class="nx"&gt;a0&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;%&lt;/span&gt;&lt;span class="nx"&gt;id&lt;/span&gt;&lt;span class="p"&gt;([&lt;/span&gt;&lt;span class="nx"&gt;i_in&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;i_out&lt;/span&gt;&lt;span class="p"&gt;])&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;filesrc&lt;/span&gt;
 &lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;model&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;filesrc&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;filesource&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nx"&gt;file&lt;/span&gt;&lt;span class="p"&gt;=&lt;/span&gt;&lt;span class="err"&gt;&amp;#39;&lt;/span&gt;&lt;span class="nx"&gt;infile&lt;/span&gt;&lt;span class="err"&gt;&amp;#39;&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;amploffset&lt;/span&gt;&lt;span class="p"&gt;=[&lt;/span&gt;&lt;span class="mi"&gt;0&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;0&lt;/span&gt;&lt;span class="p"&gt;]&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nx"&gt;amplscale&lt;/span&gt;&lt;span class="p"&gt;=[&lt;/span&gt;&lt;span class="mi"&gt;1&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;1&lt;/span&gt;&lt;span class="p"&gt;])&lt;/span&gt;
 &lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;ends&lt;/span&gt;&lt;/pre&gt;
+&lt;p&gt;Save the model as &lt;code&gt;i_load.txt&lt;/code&gt;.&lt;/p&gt;
 &lt;p&gt;Next, we can create a waveform with the PWL waveform editor.
 I am going to simulate a load-step on the output of an opamp.
 The exported PWL waveform is shown below.&lt;/p&gt;
@@ -475,34 +478,57 @@ The exported PWL waveform is shown below.&lt;/p&gt;
 &lt;span class="mf"&gt;0.00025&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="mi"&gt;0&lt;/span&gt;&lt;/pre&gt;
 &lt;aside class="m-note m-info"&gt;
 Although the Ngspice manual states that the entries in the PWL source file are separated with spaces, commas also work in my testing.&lt;/aside&gt;
-&lt;img class="m-image" src="https://light655.github.io/data/pwl_editor/pwl_pulse.webp" /&gt;
+&lt;img alt="PWL waveform editor showing a single pulse. The waveform rises from 0 to 0.01 at 50 µs, falls back to 0 at 150 µs, and ends at 250 µs." class="m-image" src="https://light655.github.io/data/pwl_editor/pwl_pulse.webp" /&gt;
 &lt;aside class="m-note m-danger"&gt;
-Filesource does not recognise unit multipliers such as 10u=1e-06.
-Please uncheck the use unit multiplier option before exporting the waveform.&lt;/aside&gt;
+Filesource in some Ngspice versions does not recognise unit multipliers such as 10u=1e-05, and gives a wrong waveform without any error.
+In my testing, Ngspice 44.2 (used by KiCad 9) doesn't recognise them, while Ngspice 47 (used by KiCad 10) does.
+To be safe, leave the &lt;em&gt;Export with unit multipliers&lt;/em&gt; option unchecked when exporting the waveform.&lt;/aside&gt;
+&lt;aside class="m-note m-warning"&gt;
+Set the last timestamp later than the end of the simulation, otherwise Ngspice sets the waveform to 0 after that point.&lt;/aside&gt;
 &lt;p&gt;I am trying to simulate the effect of putting capacitors at the output of an opamp.
 The circuit schematic for testing is shown below.&lt;/p&gt;
-&lt;img class="m-image" src="https://light655.github.io/data/pwl_editor/pwl_test_schematic.webp" /&gt;
+&lt;img alt="KiCad schematic of an opamp buffer. Two 10k resistors divide 5 V for the non-inverting input. The output goes through a 10n inductor to VOUT, which feeds back to the inverting input and is loaded by a 100n capacitor and the PWL current source I1. The text .param infile=&amp;quot;i_load_pwl.txt&amp;quot; is placed next to I1." class="m-image" src="https://light655.github.io/data/pwl_editor/pwl_test_schematic.webp" /&gt;
 &lt;p&gt;We can reuse the built-in PWL current source symbol in KiCad, but with some modifications.
-First, delete the SPICE simulation parameters (the purple text below IPWL).
+First, delete the SPICE simulation parameters (the purple text below IPWL when you add it from the KiCad library).
 Next, change the simulation model to use the one we just created.
+In the symbol's Simulation Model Editor, choose &lt;em&gt;SPICE model from file&lt;/em&gt; and select &lt;code&gt;i_load.txt&lt;/code&gt;.
 Set pin 1 of the symbol to &lt;em&gt;i_in&lt;/em&gt; and pin 2 to &lt;em&gt;i_out&lt;/em&gt;, and then positive current will flow in the direction of the arrow on the symbol.
-Finally, add a text on the schematic and use &lt;code class="m-code"&gt;.param&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nv"&gt;infile&lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="s2"&gt;&amp;quot;your file&amp;quot;&lt;/span&gt;&lt;/code&gt; to point the simulator to the file exported from the PWL waveform editor.&lt;/p&gt;
-&lt;img class="m-image" src="https://light655.github.io/data/pwl_editor/pwl_model_selection.webp" /&gt;
-&lt;img class="m-image" src="https://light655.github.io/data/pwl_editor/pwl_model_pins.webp" /&gt;
-&lt;p&gt;Setup a transient simulation in the simulator and we can verify the PWL pulse is correctly generated.
-Hopefully this tool is useful in your simulations!&lt;/p&gt;
-&lt;img class="m-image" src="https://light655.github.io/data/pwl_editor/pwl_simulation_result.webp" /&gt;
+Finally, add text to the schematic and use &lt;code class="m-code"&gt;.param&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nv"&gt;infile&lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="s2"&gt;&amp;quot;your file&amp;quot;&lt;/span&gt;&lt;/code&gt; to point the simulator to the file exported from the PWL waveform editor.&lt;/p&gt;
+&lt;img alt="Model tab of the KiCad Simulation Model Editor. &amp;quot;SPICE model from file&amp;quot; is selected, the file is i_load.txt, and the i_load model is highlighted." class="m-image" src="https://light655.github.io/data/pwl_editor/pwl_model_selection.webp" /&gt;
+&lt;img alt="Pin Assignments tab of the KiCad Simulation Model Editor. Symbol pin 1 is assigned to model pin 1 (i_in), and symbol pin 2 to model pin 2 (i_out)." class="m-image" src="https://light655.github.io/data/pwl_editor/pwl_model_pins.webp" /&gt;
+&lt;p&gt;Set up a transient simulation in the simulator and we can verify the PWL pulse is correctly generated.
+The green dashed line is the load current, and the red line is VOUT, which rings at both edges of the pulse.&lt;/p&gt;
+&lt;img alt="KiCad simulation plot. The load current, a green dashed line, is a 10 mA pulse from 50 µs to 150 µs. The output voltage, a red line, stays at 2.49 V except for ringing at both edges of the pulse: it dips to about 2.453 V at the rising edge and peaks at about 2.527 V at the falling edge." class="m-image" src="https://light655.github.io/data/pwl_editor/pwl_simulation_result.webp" /&gt;
+&lt;/section&gt;
+&lt;section id="loading-pwl-waveform-into-ltspice"&gt;
+&lt;h2&gt;Loading PWL waveform into LTspice&lt;/h2&gt;
+&lt;p&gt;Loading the PWL waveform into LTspice is much easier than into Ngspice.
+Export the PWL waveform with a file name ending in &lt;code&gt;.txt&lt;/code&gt;.
+In LTspice, right-click the voltage source and choose the advanced option, and a menu with several waveform options will appear.&lt;/p&gt;
+&lt;img alt="LTspice schematic with the &amp;quot;Voltage Source - V1&amp;quot; dialog on top of it. A red arrow labeled &amp;quot;1. Right-click voltage source&amp;quot; points from V1 to the dialog. A second red arrow labeled &amp;quot;2. Click Advanced&amp;quot; points to the dialog's Advanced button." class="m-image" src="https://light655.github.io/data/pwl_editor/ltspice_voltage_source.webp" /&gt;
+&lt;p&gt;Choose the &lt;em&gt;PWL FILE&lt;/em&gt; option and select the waveform file we just exported from the PWL waveform editor.
+Note that LTspice only lists &lt;code&gt;.txt&lt;/code&gt; files by default. If you export the PWL waveform with other file extensions, you'll need to choose &lt;em&gt;All files&lt;/em&gt; in the file selector.&lt;/p&gt;
+&lt;img alt="LTspice &amp;quot;Independent Voltage Source - V1&amp;quot; dialog. A red box marks the &amp;quot;PWL FILE&amp;quot; option in the Functions list, with the file path field and the Browse button next to it." class="m-image" src="https://light655.github.io/data/pwl_editor/ltspice_pwl_file.webp" /&gt;
+&lt;p&gt;Let's run the simulation to see the waveform.
+I set up a basic double-pulse test in this simulation.
+The first pulse ramps up the inductor current, and the second pulse shows how the MOSFET switches on at that current.
+The PWL waveform drives the gate of the low-side MOSFET.
+On the graph, the green trace is the PWL voltage, and the blue trace is the drain current of the low-side MOSFET.&lt;/p&gt;
+&lt;img alt="LTspice simulation result. On the left, the schematic with V1 set to a PWL file. On the right, the plot shows V(n003) with two 6 V pulses, from 1 µs to about 4.3 µs and from 5 µs to 6 µs, and the drain current of M1 ramping up during each pulse." class="m-image" src="https://light655.github.io/data/pwl_editor/ltspice_sim.webp" /&gt;
+&lt;p&gt;Hopefully this tool is useful in your simulations!&lt;/p&gt;
 &lt;/section&gt;
 &lt;section id="references"&gt;
 &lt;h2&gt;References&lt;/h2&gt;
 &lt;ul&gt;
-&lt;li&gt;&lt;a href="https://github.com/light655/pwl_waveform_editor"&gt;PWL waveform editor Github repository&lt;/a&gt;.
+&lt;li&gt;&lt;a href="https://github.com/light655/pwl_waveform_editor"&gt;PWL waveform editor GitHub repository&lt;/a&gt;
 The packaged application can be found on the &lt;a href="https://github.com/light655/pwl_waveform_editor/releases"&gt;release page&lt;/a&gt;.&lt;/li&gt;
 &lt;li&gt;&lt;a href="https://nuitka.net/"&gt;Nuitka&lt;/a&gt;, used to package the application.&lt;/li&gt;
 &lt;li&gt;&lt;a href="https://ngspice.sourceforge.io/docs/ngspice-manual.pdf#subsection.8.2.9"&gt;Ngspice manual&lt;/a&gt;.
 The documentation of Filesource is in section 8.2.9.&lt;/li&gt;
 &lt;li&gt;KiCad forum post &lt;a href="https://forum.kicad.info/t/how-to-load-a-pwl-signal-from-a-file-vpwl-source-error/69391"&gt;How to load a PWL signal from a file (VPWL source error)&lt;/a&gt;.
 The wrapper code for the PWL voltage source is in &lt;a href="https://forum.kicad.info/t/how-to-load-a-pwl-signal-from-a-file-vpwl-source-error/69391/2"&gt;reply 2&lt;/a&gt; and the explanation of the code model element is in &lt;a href="https://forum.kicad.info/t/how-to-load-a-pwl-signal-from-a-file-vpwl-source-error/69391/4"&gt;reply 4&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;Cadence community forum post &lt;a href="https://community.cadence.com/cadence_technology_forums/f/custom-ic-design/35602/using-a-file-for-vpwlf-source"&gt;Using a file for vpwlf source&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;Analog Devices' &lt;a href="https://www.analog.com/en/resources/technical-articles/ltspice-importing-exporting-pwl-data.html"&gt;guide to importing and exporting PWL data&lt;/a&gt;.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;/section&gt;
 </content><category term="Blog"></category><category term="KiCad"></category><category term="SPICE"></category></entry><entry><title>Setting up VSCode for debugging STM32H755ZI dual-core microcontroller.</title><link href="https://light655.github.io/Blog/stm32h755zi_debug.html" rel="alternate"></link><published>2026-09-13T00:00:00+08:00</published><updated>2026-09-13T00:00:00+08:00</updated><author><name>Liang-Yu Chen</name></author><id>tag:light655.github.io,2026-09-13:/Blog/stm32h755zi_debug.html</id><summary type="html">&lt;p&gt;Debugging a dual-core STM32 microcontroller requires some effort to setup.
