@@ -86,13 +86,13 @@ SWD debugging is not used here, because I need the firmware to run at full speed
 <h2>How the code works</h2>
 <p>Before we start testing, let's look at how the firmware works.</p>
 <p>After being signalled by the host computer to start measuring, the firmware puts the TMAG5170 into continuous measurement mode.
-The Hall sensor runs at the selected sampling rate and raises an interrupt each time a measurement is completed.
+The Hall sensor runs at the selected sampling rate and raises an interrupt each time a conversion is completed.
 The measurement loop waits for this interrupt and then reads the measurement data from the TMAG5170 into an array.
-The firmware accumulates 64 measurements and sends them over USB in one batch.
+The firmware accumulates 64 samples and sends them over USB in one batch.
 Each USB packet has some overhead: the first and last few bytes are not data bytes.
 Thus, sending the data in batches reduces the number of transfers and packet overhead, and more of the USB bandwidth carries measurement data.</p>
 <figure class="m-figure">
-<img alt="Flowchart of the measurement loop. The loop waits for an interrupt from the TMAG5170, reads the sensor, and repeats until 64 measurements are stored, then sends the batch over USB and starts again." src="https://light655.github.io/data/gauss_meter/gauss-meter-loop.webp" />
+<img alt="Flowchart of the measurement loop. The loop waits for an interrupt from the TMAG5170, reads the sensor, and repeats until 64 samples are stored, then sends the batch over USB and starts again." src="https://light655.github.io/data/gauss_meter/gauss-meter-loop.webp" />
 <figcaption>The measurement loop in the firmware</figcaption>
 </figure>
 </section>
@@ -197,7 +197,7 @@ BSRR is described in the GPIO chapter of the <a href="https://www.st.com/resourc
 <span class="cp">#endif</span></pre>
 <p>Then, I put the macros around the sections of code that I'm interested in.
 PB0 is set high for the whole measurement routine after the interrupt sets <code>alert_flag</code>.
-PB1 is set high when 64 measurements have been collected and are about to be sent over USB.
+PB1 is set high when 64 samples have been collected and are about to be sent over USB.
 If you are interested in the testing code, that version of the file can be found on <a href="https://github.com/light655/USB-3D-Gauss-Meter/blob/ea86a6420327c05d6e9ac2cf0d7ac96ba3e91341/firmware/gauss-meter-fwv2/Core/Src/app_main.cpp">GitHub</a>.</p>
 <pre class="m-code"><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
 <span class="kt">int</span><span class="w"> </span><span class="n">index</span><span class="p">;</span>
@@ -256,9 +256,9 @@ So, to make the firmware fast enough to reach 10000 sps, we need to optimise two
 <h2>Double buffering: throwing away memcpy()</h2>
 <p><code>memcpy()</code> is redundant in the firmware, because it only copies data from one array (<code>frames</code>) to another (<code>usb_tx_buf</code>).
 The reason behind having two arrays is that the content of <code>usb_tx_buf</code> is copied into the USB peripheral in 64-byte chunks when a USB interrupt is raised.
-If the firmware directly writes new measurements to it during sending, it may overwrite data that hasn't been copied into the USB peripheral.</p>
+If the firmware directly writes new samples to it during sending, it may overwrite data that hasn't been copied into the USB peripheral.</p>
 <p>So, we still need two arrays, but we don't need to copy the data between them.
-Once a batch is full, we swap their roles: send the first array over USB and write new measurements to the second array.
+Once a batch is full, we swap their roles: send the first array over USB and write new samples to the second array.
 The key here is that we swap their roles instead of moving data from the first array to the second.
 This is called <a href="https://en.wikipedia.org/wiki/Multiple_buffering">double buffering</a>.</p>
 <p>To make this possible, I created a structure <code>usb_batch</code> to hold each batch.
@@ -276,11 +276,11 @@ Also, Claude suggested making everything 4-byte aligned so that writing data int
 
 <span class="k">static</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">usb_batch</span><span class="w"> </span><span class="n">batches</span><span class="p">[</span><span class="mi">2</span><span class="p">];</span>
 <span class="w">    </span><span class="c1">// two batches to prevent writing and reading at the same time</span></pre>
-<p><code>measure_frame</code> is a union of a structure with a char array that holds one measurement, and <code>batches</code> holds the two structures that we're going to write measurements to and send data from.</p>
+<p><code>measure_frame</code> is a union of a structure with a char array that holds one sample, and <code>batches</code> holds the two structures that we're going to write samples to and send data from.</p>
 <p>We can then use a variable <code>which_batch</code> to record which batch we are currently writing to.
-During the measurement, we write the data read from the TMAG5170 directly to the batch indicated with <code>which_batch</code>.
+During a run, we write the data read from the TMAG5170 directly to the batch indicated with <code>which_batch</code>.
 When the batch is full, we call <code>CDC_Transmit_FS()</code> to start sending it over USB, and then switch to the other batch by <code>which_batch ^= 1</code>.
-The next measurements will be written to the other batch, and the data being sent over USB won't be corrupted.</p>
+The next samples will be written to the other batch, and the data being sent over USB won't be corrupted.</p>
 <pre class="m-code"><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
 <span class="kt">int</span><span class="w"> </span><span class="n">index</span><span class="p">;</span>
 <span class="kt">int</span><span class="w"> </span><span class="n">which_batch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
@@ -323,21 +323,30 @@ The next measurements will be written to the other batch, and the data being sen
 <span class="p">}</span></pre>
 <p>We use the oscilloscope to measure how long the whole measurement routine and the code that initiates the USB transmission take.</p>
 <figure class="m-figure">
-<img alt="Oscilloscope capture at 200 µs per division. Channel 1 pulses high about every 200 µs, one pulse per sample, with a measured width of 106 µs. Channel 2 shows only a narrow pulse about 12 µs wide at the trigger point where a batch is sent. Cursors measure 118 µs across a wider channel 1 pulse just after the send." src="https://light655.github.io/data/gauss_meter/gauss_meter_speedup_scope_double_buffer.webp" />
+<img alt="Oscilloscope capture at 200 µs per division. Channel 1 pulses high about every 200 µs, one pulse per sample. Most pulses are about 96 µs wide. The pulse at the trigger point, where a batch is sent, is about 106 µs wide, and the four after it are about 118 µs wide. Channel 2 shows a single narrow pulse at the trigger point, and the measurement panel reads its width as 10.06 µs." src="https://light655.github.io/data/gauss_meter/gauss_meter_speedup_scope_double_buffer.webp" />
 <figcaption>Sampling at 5000 sps with double buffering<div class="m-figure-description">
 CH1 (yellow) is PB0, high during the whole measurement routine after the interrupt.
 CH2 (cyan) is PB1, high while the batch transmission is started.</div>
 </figcaption>
 </figure>
-<p>We can see that starting the transmission (cyan) now takes about 12 µs, and the whole measurement routine (yellow) takes just over 100 µs.</p>
+<figure class="m-figure">
+<img alt="Oscilloscope capture at 200 µs per division. Channel 1 pulses high about every 200 µs, one pulse per sample. Most pulses are about 96 µs wide, and the four after a batch send are wider, up to about 118 µs. Channel 2 shows a burst of narrow pulses, most about 10 µs wide and about 64 µs apart, lasting about 0.77 ms. Some of them fall inside the wider channel 1 pulses. The measurement panel reads a channel 1 width of 106 µs." src="https://light655.github.io/data/gauss_meter/gauss_meter_speedup_scope_USB_interrupts.webp" />
+<figcaption>Sampling at 5000 sps, measuring the USB interrupt<div class="m-figure-description">
+CH1 (yellow) is PB0, high during the whole measurement routine.
+CH2 (cyan) is PB1, high during the USB interrupt.</div>
+</figcaption>
+</figure>
+<p>The measurement routines are around 100 µs, with the first few after starting the USB transmission being slightly longer due to the USB interrupts.
+Starting the USB transmission now only takes about 10 µs, it took about 120 µs with <code>memcpy()</code> previously.
+We are at the border of 10000 sps operation, we just need to tweak the measurement routine a little bit more.</p>
 </section>
 <section id="summary">
 <h2>Summary</h2>
 <p>We've created a profiling build preset based on the release preset, and generated GPIO pulses to measure the timing of the code.
-Using double buffering, we removed <code>memcpy()</code> and shortened the extra time at the end of a batch from about 120 µs to about 12 µs.
+Using double buffering, we removed <code>memcpy()</code> and shortened the extra time at the end of a batch from about 120 µs to about 10 µs.
 With the compiler optimisation in the release (and profile) presets, and the removal of the array copying, each sample finishes within 200 µs when running at 5000 sps.</p>
 <p>To get to 10000 sps, each measurement routine has to finish in less than 100 µs.
-In part 2, I'll shorten the measurement routine by speeding up the reads from the TMAG5170.</p>
+In <a href="https://light655.github.io/Blog/gauss_meter_speedup_2.html">part 2</a>, I'll shorten the measurement routine by speeding up the reads from the TMAG5170.</p>
 </section>
 <section id="references">
 <h2>References</h2>
@@ -357,7 +366,7 @@ The testing code with <code>memcpy()</code> is in <a href="https://github.com/li
 </section>
 <!-- /content -->
       <footer>
-        <p>Posted by <a href="https://light655.github.io/author/liang-yu-chen.html">Liang-Yu Chen</a> on <time datetime="2026-12-17T00:00:00+08:00">Thu 17 December 2026</time> in <a href="https://light655.github.io/Blog/">Blog</a>. <span class="m-label m-success">updated <time datetime="2026-12-17T00:00:00+08:00">Thu 17 December 2026</time></span> Tags: <a href="https://light655.github.io/tag/stm32.html">STM32</a>, <a href="https://light655.github.io/tag/tmag5170.html">TMAG5170</a>.</p>
+        <p>Posted by <a href="https://light655.github.io/author/liang-yu-chen.html">Liang-Yu Chen</a> on <time datetime="2026-12-17T00:00:00+08:00">Thu 17 December 2026</time> in <a href="https://light655.github.io/Blog/">Blog</a>. <span class="m-label m-success">updated <time datetime="2026-12-24T00:00:00+08:00">Thu 24 December 2026</time></span> Tags: <a href="https://light655.github.io/tag/stm32.html">STM32</a>, <a href="https://light655.github.io/tag/tmag5170.html">TMAG5170</a>.</p>
       </footer>
     </article>
 <!--     <nav class="m-navpanel m-col-m-2">
@@ -369,7 +378,7 @@ The testing code with <code>memcpy()</code> is in <a href="https://github.com/li
       <h3>Tag cloud</h3>
       <ul class="m-tagcloud">
         <li class="m-tag-2"><a href="https://light655.github.io/tag/arduino.html">Arduino</a></li>
-        <li class="m-tag-4"><a href="https://light655.github.io/tag/breadboard.html">Breadboard</a></li>
+        <li class="m-tag-3"><a href="https://light655.github.io/tag/breadboard.html">Breadboard</a></li>
         <li class="m-tag-3"><a href="https://light655.github.io/tag/debugging.html">Debugging</a></li>
         <li class="m-tag-3"><a href="https://light655.github.io/tag/kicad.html">KiCad</a></li>
         <li class="m-tag-3"><a href="https://light655.github.io/tag/logic-ic.html">Logic IC</a></li>

@@ -1,5 +1,299 @@
 <?xml version="1.0" encoding="utf-8"?>
-<feed xmlns="http://www.w3.org/2005/Atom"><title>light655</title><link href="https://light655.github.io/" rel="alternate"></link><link href="https://light655.github.io/feeds/all.atom.xml" rel="self"></link><id>https://light655.github.io/</id><updated>2026-12-20T00:00:00+08:00</updated><entry><title>Making the USB 3D Gauss Meter faster, part 1: profiling and double buffering</title><link href="https://light655.github.io/Blog/gauss_meter_speedup_1.html" rel="alternate"></link><published>2026-12-17T00:00:00+08:00</published><updated>2026-12-17T00:00:00+08:00</updated><author><name>Liang-Yu Chen</name></author><id>tag:light655.github.io,2026-12-17:/Blog/gauss_meter_speedup_1.html</id><summary type="html">&lt;p&gt;Earlier this year, I made the &lt;a href="https://light655.github.io/Product/gauss_meter.html"&gt;USB 3D Gauss Meter&lt;/a&gt;.
+<feed xmlns="http://www.w3.org/2005/Atom"><title>light655</title><link href="https://light655.github.io/" rel="alternate"></link><link href="https://light655.github.io/feeds/all.atom.xml" rel="self"></link><id>https://light655.github.io/</id><updated>2026-12-24T00:00:00+08:00</updated><entry><title>Making the USB 3D Gauss Meter faster, part 2: faster TMAG5170 reads</title><link href="https://light655.github.io/Blog/gauss_meter_speedup_2.html" rel="alternate"></link><published>2026-12-24T00:00:00+08:00</published><updated>2026-12-24T00:00:00+08:00</updated><author><name>Liang-Yu Chen</name></author><id>tag:light655.github.io,2026-12-24:/Blog/gauss_meter_speedup_2.html</id><summary type="html">&lt;p&gt;In &lt;a href="https://light655.github.io/Blog/gauss_meter_speedup_1.html"&gt;part 1&lt;/a&gt;, I set up a way to measure the timing of the USB 3D Gauss Meter's firmware and removed an unnecessary copy of the measurement data.
+Each measurement routine still takes about 100 µs, we need more margin to reliably operate at 10000 samples per second (sps).
+In this part, I speed up the reads from the TMAG5170.&lt;/p&gt;
+</summary><content type="html">&lt;p&gt;In &lt;a href="https://light655.github.io/Blog/gauss_meter_speedup_1.html"&gt;part 1&lt;/a&gt;, I removed an unnecessary copy of the measurement data.
+I also set up a profiling build preset and toggled GPIOs to measure the running time of the code.
+For example, we can call &lt;code&gt;PROF0_HIGH()&lt;/code&gt; and &lt;code&gt;PROF0_LOW()&lt;/code&gt; to toggle PB0.
+Each measurement routine still takes about 100 µs, we need more margin to reliably operate at 10000 samples per second (sps).
+In this part, I speed up the reads from the TMAG5170.&lt;/p&gt;
+&lt;section id="breaking-down-the-measurement-routine"&gt;
+&lt;h2&gt;Breaking down the measurement routine&lt;/h2&gt;
+&lt;p&gt;I set PB0 high when the &lt;code&gt;readXRaw()&lt;/code&gt; function is running.
+In two different runs, I set PB1 to go high during the computation of the CRC when sending the command, and when exchanging data through SPI.&lt;/p&gt;
+&lt;p&gt;The majority of time in a measurement routine is taken up by the &lt;code&gt;readXRaw()&lt;/code&gt;, &lt;code&gt;readYRaw()&lt;/code&gt; and &lt;code&gt;readZRaw()&lt;/code&gt; functions.
+Each of them takes about 30 µs.
+Within each read function, the run time consists of three main parts: computing the CRC when sending the command, exchanging data through SPI, and computing the CRC of the received data.
+Computing the CRC takes about 6 µs, while exchanging data over SPI takes about 17 µs.&lt;/p&gt;
+&lt;figure class="m-figure"&gt;
+&lt;img alt="Oscilloscope capture at 20 µs per division. Channel 1 is high for about 33 µs. Channel 2 pulses three times, about 33 µs apart, each pulse about 7 µs wide. The first pulse is at the start of channel 1's pulse." src="https://light655.github.io/data/gauss_meter/gauss_meter_speedup_scope_send_crc.webp" /&gt;
+&lt;figcaption&gt;Measuring the CRC computation for the outgoing command&lt;div class="m-figure-description"&gt;
+CH1 (yellow) is PB0, high during &lt;code&gt;readXRaw()&lt;/code&gt;.
+CH2 (cyan) is PB1, high while &lt;code&gt;generateCRC()&lt;/code&gt; computes the CRC of the outgoing command.
+It pulses once in each of the three reads.
+The cursors measure the first pulse: 7 µs.&lt;/div&gt;
+&lt;/figcaption&gt;
+&lt;/figure&gt;
+&lt;figure class="m-figure"&gt;
+&lt;img alt="Timeline of one 96 µs measurement routine: 4.9 µs of other work, then three reads of 30.4 µs each, 91 µs in total. Below, one read of 30.7 µs is split into generateCRC at 6.0 µs, exchangeFrame at 17.4 µs and generateCRC again for the reply at 6.3 µs, with thin slivers of other work at both ends." src="https://light655.github.io/data/gauss_meter/gauss_meter_speedup_timing_breakdown.webp" /&gt;
+&lt;figcaption&gt;Timing breakdown of a measurement routine and of one read&lt;/figcaption&gt;
+&lt;/figure&gt;
+&lt;aside class="m-note m-info"&gt;
+The timings vary by a few microseconds between builds, because the speed of the code also depends on where it is placed in flash.
+The oscilloscope captures in this post come from different builds, so their numbers don't match this breakdown exactly.&lt;/aside&gt;
+&lt;p&gt;The SPI runs at 9 MHz and only 32 bits are transferred in each read, so the actual data transfer only takes 3.6 µs, the rest of the 17 µs is the overhead of the &lt;code&gt;HAL_SPI_TransmitReceive()&lt;/code&gt; functions.
+Rewriting it with directly accessing the SPI registers can reduce this overhead.&lt;/p&gt;
+&lt;pre class="m-code"&gt;&lt;span class="kt"&gt;uint32_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;TMAG5170::exchangeFrame&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="kt"&gt;uint32_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;frame&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="n"&gt;TMAG5170_SPI_frame&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;send_frame&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;receive_frame&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="n"&gt;send_frame&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;data32&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;__builtin_bswap32&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;frame&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;&lt;span class="w"&gt;   &lt;/span&gt;&lt;span class="c1"&gt;// swap the bytes to match the order when viewed as array&lt;/span&gt;
+
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="n"&gt;HAL_GPIO_WritePin&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;GPIOA&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;GPIO_PIN_4&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;GPIO_PIN_RESET&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+&lt;span class="hll"&gt;&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="n"&gt;HAL_SPI_TransmitReceive&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="o"&gt;&amp;amp;&lt;/span&gt;&lt;span class="n"&gt;hspi1&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;send_frame&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;byte_arr&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;receive_frame&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;byte_arr&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;4&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;10&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+&lt;/span&gt;&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="n"&gt;HAL_GPIO_WritePin&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;GPIOA&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;GPIO_PIN_4&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;GPIO_PIN_SET&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="c1"&gt;// update ERROR_STAT, containing the first received byte and the upper 4 bits of the last received byte.&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="n"&gt;ERROR_STAT&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="kt"&gt;uint16_t&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="n"&gt;receive_frame&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;byte_arr&lt;/span&gt;&lt;span class="p"&gt;[&lt;/span&gt;&lt;span class="mi"&gt;0&lt;/span&gt;&lt;span class="p"&gt;];&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="n"&gt;ERROR_STAT&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;lt;&amp;lt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;4&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="n"&gt;ERROR_STAT&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;|=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;((&lt;/span&gt;&lt;span class="kt"&gt;uint16_t&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="n"&gt;receive_frame&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;byte_arr&lt;/span&gt;&lt;span class="p"&gt;[&lt;/span&gt;&lt;span class="mi"&gt;3&lt;/span&gt;&lt;span class="p"&gt;]&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;amp;&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mh"&gt;0xf0&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;gt;&amp;gt;&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;4&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="k"&gt;return&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;__builtin_bswap32&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;receive_frame&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;data32&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt;&lt;/pre&gt;
+&lt;figure class="m-figure"&gt;
+&lt;img alt="Oscilloscope capture at 5 µs per division. Channel 1 is high for about 32 µs. Channel 2 is high for about 16 µs, and the SPI clock shows four short bursts inside it, about 1.5 µs apart." src="https://light655.github.io/data/gauss_meter/gauss_meter_speedup_scope_hal_spi.webp" /&gt;
+&lt;figcaption&gt;Reading the TMAG5170 with &lt;code&gt;HAL_SPI_TransmitReceive()&lt;/code&gt;&lt;div class="m-figure-description"&gt;
+CH1 (yellow) is PB0, high during &lt;code&gt;readXRaw()&lt;/code&gt;.
+CH2 (cyan) is PB1, high during &lt;code&gt;HAL_SPI_TransmitReceive()&lt;/code&gt;, which is about 16 µs.
+CH3 (magenta) is the SPI clock.
+The cursors measure the 1.5 µs gap between two bytes.&lt;/div&gt;
+&lt;/figcaption&gt;
+&lt;/figure&gt;
+&lt;p&gt;Furthermore, the read commands sent to the TMAG5170 are always the same, so we can precompute their CRCs and save them as a constant.
+This way, the firmware wouldn't waste time computing the same CRC during each read.&lt;/p&gt;
+&lt;/section&gt;
+&lt;section id="speeding-up-spi"&gt;
+&lt;h2&gt;Speeding up SPI&lt;/h2&gt;
+&lt;p&gt;Replacing &lt;code&gt;HAL_SPI_TransmitReceive()&lt;/code&gt; with direct register access can speed up the SPI exchange a lot.
+I thought it would be complicated to transfer over SPI with direct register access, but it isn't.&lt;/p&gt;
+&lt;pre class="m-code"&gt;&lt;span class="kt"&gt;uint32_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;TMAG5170::exchangeFrame&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="kt"&gt;uint32_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;frame&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="n"&gt;TMAG5170_SPI_frame&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;send_frame&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;receive_frame&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="n"&gt;send_frame&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;data32&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;__builtin_bswap32&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;frame&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;&lt;span class="w"&gt;   &lt;/span&gt;&lt;span class="c1"&gt;// swap the bytes to match the order when viewed as array&lt;/span&gt;
+
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="n"&gt;HAL_GPIO_WritePin&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;GPIOA&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;GPIO_PIN_4&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;GPIO_PIN_RESET&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+&lt;span class="hll"&gt;&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="c1"&gt;// enable SPI&lt;/span&gt;
+&lt;/span&gt;&lt;span class="hll"&gt;&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="n"&gt;SPI1&lt;/span&gt;&lt;span class="o"&gt;-&amp;gt;&lt;/span&gt;&lt;span class="n"&gt;CR1&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;|=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;SPI_CR1_SPE&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;/span&gt;
+&lt;span class="hll"&gt;&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="c1"&gt;// loop through 4 bytes&lt;/span&gt;
+&lt;/span&gt;&lt;span class="hll"&gt;&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="k"&gt;for&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="kt"&gt;int&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;i&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;0&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;i&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;lt;&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;4&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;i&lt;/span&gt;&lt;span class="o"&gt;++&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;
+&lt;/span&gt;&lt;span class="hll"&gt;&lt;span class="w"&gt;        &lt;/span&gt;&lt;span class="k"&gt;while&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="o"&gt;!&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;SPI1&lt;/span&gt;&lt;span class="o"&gt;-&amp;gt;&lt;/span&gt;&lt;span class="n"&gt;SR&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;amp;&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;SPI_SR_TXE_Msk&lt;/span&gt;&lt;span class="p"&gt;));&lt;/span&gt;&lt;span class="w"&gt;           &lt;/span&gt;&lt;span class="c1"&gt;// wait until TX buffer is empty&lt;/span&gt;
+&lt;/span&gt;&lt;span class="hll"&gt;&lt;span class="w"&gt;        &lt;/span&gt;&lt;span class="n"&gt;SPI1&lt;/span&gt;&lt;span class="o"&gt;-&amp;gt;&lt;/span&gt;&lt;span class="n"&gt;DR&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="kt"&gt;uint16_t&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="n"&gt;send_frame&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;byte_arr&lt;/span&gt;&lt;span class="p"&gt;[&lt;/span&gt;&lt;span class="n"&gt;i&lt;/span&gt;&lt;span class="p"&gt;];&lt;/span&gt;&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="c1"&gt;// write one byte to the TX buffer&lt;/span&gt;
+&lt;/span&gt;
+&lt;span class="hll"&gt;&lt;span class="w"&gt;        &lt;/span&gt;&lt;span class="k"&gt;while&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="o"&gt;!&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;SPI1&lt;/span&gt;&lt;span class="o"&gt;-&amp;gt;&lt;/span&gt;&lt;span class="n"&gt;SR&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;amp;&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;SPI_SR_RXNE_Msk&lt;/span&gt;&lt;span class="p"&gt;));&lt;/span&gt;&lt;span class="w"&gt;          &lt;/span&gt;&lt;span class="c1"&gt;// wait until RX buffer is not empty&lt;/span&gt;
+&lt;/span&gt;&lt;span class="hll"&gt;&lt;span class="w"&gt;        &lt;/span&gt;&lt;span class="n"&gt;receive_frame&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;byte_arr&lt;/span&gt;&lt;span class="p"&gt;[&lt;/span&gt;&lt;span class="n"&gt;i&lt;/span&gt;&lt;span class="p"&gt;]&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;SPI1&lt;/span&gt;&lt;span class="o"&gt;-&amp;gt;&lt;/span&gt;&lt;span class="n"&gt;DR&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;span class="hll"&gt;&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="p"&gt;}&lt;/span&gt;
+&lt;/span&gt;
+&lt;span class="hll"&gt;&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="c1"&gt;// disable SPI&lt;/span&gt;
+&lt;/span&gt;&lt;span class="hll"&gt;&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="k"&gt;while&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="o"&gt;!&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;SPI1&lt;/span&gt;&lt;span class="o"&gt;-&amp;gt;&lt;/span&gt;&lt;span class="n"&gt;SR&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;amp;&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;SPI_SR_TXE_Msk&lt;/span&gt;&lt;span class="p"&gt;));&lt;/span&gt;&lt;span class="w"&gt;   &lt;/span&gt;&lt;span class="c1"&gt;// wait for TXE = 1 (RM0008 section 25.3.8)&lt;/span&gt;
+&lt;/span&gt;&lt;span class="hll"&gt;&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="k"&gt;while&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;SPI1&lt;/span&gt;&lt;span class="o"&gt;-&amp;gt;&lt;/span&gt;&lt;span class="n"&gt;SR&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;amp;&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;SPI_SR_BSY_Msk&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;&lt;span class="w"&gt;      &lt;/span&gt;&lt;span class="c1"&gt;// wait for BSY = 0 (RM0008 section 25.3.8)&lt;/span&gt;
+&lt;/span&gt;&lt;span class="hll"&gt;&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="n"&gt;SPI1&lt;/span&gt;&lt;span class="o"&gt;-&amp;gt;&lt;/span&gt;&lt;span class="n"&gt;CR1&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;amp;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;~&lt;/span&gt;&lt;span class="n"&gt;SPI_CR1_SPE&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="n"&gt;HAL_GPIO_WritePin&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;GPIOA&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;GPIO_PIN_4&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;GPIO_PIN_SET&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="c1"&gt;// update ERROR_STAT, containing the first received byte and the upper 4 bits of the last received byte.&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="n"&gt;ERROR_STAT&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="kt"&gt;uint16_t&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="n"&gt;receive_frame&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;byte_arr&lt;/span&gt;&lt;span class="p"&gt;[&lt;/span&gt;&lt;span class="mi"&gt;0&lt;/span&gt;&lt;span class="p"&gt;];&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="n"&gt;ERROR_STAT&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;lt;&amp;lt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;4&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="n"&gt;ERROR_STAT&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;|=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;((&lt;/span&gt;&lt;span class="kt"&gt;uint16_t&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="n"&gt;receive_frame&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;byte_arr&lt;/span&gt;&lt;span class="p"&gt;[&lt;/span&gt;&lt;span class="mi"&gt;3&lt;/span&gt;&lt;span class="p"&gt;]&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;amp;&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mh"&gt;0xf0&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;gt;&amp;gt;&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;4&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="k"&gt;return&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;__builtin_bswap32&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;receive_frame&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;data32&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt;&lt;/pre&gt;
+&lt;p&gt;First, we set the chip select pin low and enable SPI by setting the SPE bit in the SPI_CR1 register.&lt;/p&gt;
+&lt;p&gt;Because SPI1 is set up in CubeMX to transfer 8 bits at a time, we loop through the 4 bytes of the TMAG5170's 32-bit SPI word.
+During each iteration, we first wait for the TXE bit to be set, which indicates the TX buffer is empty and we can write data to it.
+Next, we need to wait for the RXNE bit, which indicates there is data in the RX buffer and we can read from it.&lt;/p&gt;
+&lt;p&gt;After the writes and reads, we need to wait for the TXE bit to be set and BSY bit to be cleared, before disabling SPI and setting the CS pin high.
+Here, I use the register definitions and bit masks from the CMSIS device header (&lt;code&gt;stm32f103xb.h&lt;/code&gt;) to make the register access code more readable.&lt;/p&gt;
+&lt;figure class="m-figure"&gt;
+&lt;img alt="The same capture with direct register access. Channel 1 is high for about 22 µs, and channel 2 is high for about 6 µs, closely around four bursts of the SPI clock." src="https://light655.github.io/data/gauss_meter/gauss_meter_speedup_scope_direct_spi.webp" /&gt;
+&lt;figcaption&gt;Reading the TMAG5170 with direct register access&lt;div class="m-figure-description"&gt;
+Same channels as above.
+The cursors measure the whole SPI exchange: 6.25 µs.&lt;/div&gt;
+&lt;/figcaption&gt;
+&lt;/figure&gt;
+&lt;p&gt;The SPI exchange now takes 6.25 µs instead of about 16 µs, and a total of about 30 µs is saved from reading the three axes.
+This tells us if we want to get the most out of our hardware, we still need to get our hands dirty and access the registers directly.&lt;/p&gt;
+&lt;/section&gt;
+&lt;section id="speeding-up-the-outbound-crc"&gt;
+&lt;h2&gt;Speeding up the outbound CRC&lt;/h2&gt;
+&lt;p&gt;Since the read commands are always the same, computing their CRCs every time before sending them is redundant.&lt;/p&gt;
+&lt;pre class="m-code"&gt;&lt;span class="kt"&gt;int16_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;TMAG5170::readXRaw&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="kt"&gt;bool&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;start_conversion_spi&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="k"&gt;return&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;readRegister&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;X_CH_RESULT&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;start_conversion_spi&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt;
+
+&lt;span class="kt"&gt;uint16_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;TMAG5170::readRegister&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="kt"&gt;uint8_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;offset&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kt"&gt;bool&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;start_conversion_spi&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="kt"&gt;uint32_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;sent_frame&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;((&lt;/span&gt;&lt;span class="kt"&gt;uint32_t&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="n"&gt;offset&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;|&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;TMAG5170_READ_REG&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;lt;&amp;lt;&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;24&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="k"&gt;if&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;start_conversion_spi&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;sent_frame&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;|=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;START_CONVERSION&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="hll"&gt;&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="n"&gt;sent_frame&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;|=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;generateCRC&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;sent_frame&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;&lt;span class="w"&gt;      &lt;/span&gt;&lt;span class="c1"&gt;// compute CRC&lt;/span&gt;
+&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="kt"&gt;uint32_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;received_frame&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="k"&gt;do&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;
+&lt;span class="w"&gt;        &lt;/span&gt;&lt;span class="n"&gt;received_frame&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;exchangeFrame&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;sent_frame&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="k"&gt;while&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;checkCRC&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;received_frame&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;!=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;0&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="n"&gt;received_frame&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;gt;&amp;gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;8&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;&lt;span class="w"&gt;               &lt;/span&gt;&lt;span class="c1"&gt;// extract the middle two bytes for the register content&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="n"&gt;received_frame&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;amp;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mh"&gt;0xffff&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="kt"&gt;uint16_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;register_content&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="kt"&gt;uint16_t&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="n"&gt;received_frame&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="n"&gt;TMAG5170_registers&lt;/span&gt;&lt;span class="p"&gt;[&lt;/span&gt;&lt;span class="n"&gt;offset&lt;/span&gt;&lt;span class="p"&gt;]&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;register_content&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="k"&gt;return&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;register_content&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt;&lt;/pre&gt;
+&lt;p&gt;The &lt;code&gt;readXRaw()&lt;/code&gt;, &lt;code&gt;readYRaw()&lt;/code&gt; and &lt;code&gt;readZRaw()&lt;/code&gt; functions are wrappers for the &lt;code&gt;readRegister()&lt;/code&gt; function.
+&lt;code&gt;readRegister()&lt;/code&gt; is a general purpose function, so it computes the CRC of the 32-bit SPI word before sending it out, which takes about 6 µs.
+This is wasted time for the three read functions, because the command is the same every time, and we don't need to compute the CRC at runtime.
+The plan was to just write the read command plus the CRC as three constants and send it directly to the TMAG5170 in the read functions, but Claude came up with some fancy C++ usage, so I decided to learn about it.&lt;/p&gt;
+&lt;/section&gt;
+&lt;section id="precomputing-crc-with-constexpr"&gt;
+&lt;h2&gt;Precomputing CRC with constexpr&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;constexpr&lt;/code&gt; is a specifier that tells the compiler a variable or function can be evaluated at compile time.
+This means that the compiler will run the functions that we've written and save their results as constants in the compiled binary.
+There are three benefits in this context:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;The redundant CRC computations are removed from the runtime.&lt;/li&gt;
+&lt;li&gt;CRCs are calculated by a function instead of constants that we type into the source file.&lt;/li&gt;
+&lt;li&gt;I get to learn something new!&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;For a function to be used in the definition of a &lt;code&gt;constexpr&lt;/code&gt; variable, it has to be declared as &lt;code&gt;constexpr&lt;/code&gt; as well.
+This tells the compiler that this function can be evaluated at compile time if its inputs are available.
+The function can still be used normally if its input is a runtime variable, it will run at runtime as usual.
+Setting up &lt;code&gt;constexpr&lt;/code&gt; turned out to be more difficult than I imagined, and I learned these lessons along the way.&lt;/p&gt;
+&lt;section id="define-constexpr-variables-outside-the-class-definition"&gt;
+&lt;h3&gt;Define constexpr variables outside the class definition&lt;/h3&gt;
+&lt;p&gt;If we declare and define a &lt;code&gt;constexpr&lt;/code&gt; variable in the class definition, it can't call the class's member function.
+This is because the compiler processes the class in two passes, the declaration of the variable is processed on the first pass and the functions are processed on the second.
+When processing a &lt;code&gt;constexpr&lt;/code&gt; variable, the compiler has to know the functions that its definition calls, but the member functions are still unknown to the compiler during the first pass.&lt;/p&gt;
+&lt;p&gt;So, if we need a &lt;code&gt;constexpr&lt;/code&gt; variable that is defined with a class member function, don't put it in the class definition.
+Put it in the &lt;code&gt;.cpp&lt;/code&gt; file alongside the definitions of the class member functions.&lt;/p&gt;
+&lt;/section&gt;
+&lt;section id="define-constexpr-variables-after-the-functions-they-use"&gt;
+&lt;h3&gt;Define constexpr variables after the functions they use&lt;/h3&gt;
+&lt;p&gt;To compute a &lt;code&gt;constexpr&lt;/code&gt; variable, the compiler has to run the functions it calls, so it must have already seen their &lt;em&gt;definitions&lt;/em&gt;.
+Typically in a C program, we declare a function, use it and then define its function body at the end of the file.
+We can't do this with functions that are used to define &lt;code&gt;constexpr&lt;/code&gt; variables.&lt;/p&gt;
+&lt;p&gt;Therefore, the &lt;code&gt;constexpr&lt;/code&gt; variables must be defined after the definition of the &lt;code&gt;constexpr&lt;/code&gt; functions they use.&lt;/p&gt;
+&lt;pre class="m-code"&gt;&lt;span class="k"&gt;namespace&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="k"&gt;constexpr&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kt"&gt;uint32_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;generateCRC&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="kt"&gt;uint32_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;data&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;
+&lt;span class="w"&gt;        &lt;/span&gt;&lt;span class="kt"&gt;uint32_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;TMAG5170_CRC&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mh"&gt;0xf&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;&lt;span class="w"&gt;     &lt;/span&gt;&lt;span class="c1"&gt;// least significant 4 bits are the shift register&lt;/span&gt;
+
+&lt;span class="w"&gt;        &lt;/span&gt;&lt;span class="k"&gt;for&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="kt"&gt;int&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;i&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;0&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;i&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;lt;&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;32&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;i&lt;/span&gt;&lt;span class="o"&gt;++&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;
+&lt;span class="w"&gt;            &lt;/span&gt;&lt;span class="kt"&gt;uint32_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;inv&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;((&lt;/span&gt;&lt;span class="n"&gt;data&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;amp;&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mh"&gt;0x80000000&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;gt;&amp;gt;&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;31&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;^&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;((&lt;/span&gt;&lt;span class="n"&gt;TMAG5170_CRC&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;amp;&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mh"&gt;0x8&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;gt;&amp;gt;&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;3&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+&lt;span class="w"&gt;                &lt;/span&gt;&lt;span class="c1"&gt;// XOR MSB of data and shift register&lt;/span&gt;
+&lt;span class="w"&gt;            &lt;/span&gt;&lt;span class="kt"&gt;uint32_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;poly&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;inv&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;lt;&amp;lt;&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;1&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;|&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;inv&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="w"&gt;                &lt;/span&gt;&lt;span class="c1"&gt;// polynomial = x^4 + x + 1&lt;/span&gt;
+&lt;span class="w"&gt;            &lt;/span&gt;&lt;span class="kt"&gt;uint32_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;XORed&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;TMAG5170_CRC&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;lt;&amp;lt;&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;1&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;^&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;poly&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="w"&gt;            &lt;/span&gt;&lt;span class="n"&gt;TMAG5170_CRC&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;XORed&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;amp;&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mh"&gt;0xf&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="w"&gt;            &lt;/span&gt;&lt;span class="n"&gt;data&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;lt;&amp;lt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;1&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="w"&gt;        &lt;/span&gt;&lt;span class="p"&gt;}&lt;/span&gt;
+
+&lt;span class="w"&gt;        &lt;/span&gt;&lt;span class="k"&gt;return&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;TMAG5170_CRC&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="p"&gt;}&lt;/span&gt;
+
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="k"&gt;constexpr&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kt"&gt;uint32_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;generateReadFrame&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="kt"&gt;uint8_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;offset&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kt"&gt;bool&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;start_conversion_spi&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;
+&lt;span class="w"&gt;        &lt;/span&gt;&lt;span class="kt"&gt;uint32_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;read_frame&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;((&lt;/span&gt;&lt;span class="kt"&gt;uint32_t&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="n"&gt;offset&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;|&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;TMAG5170_READ_REG&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;lt;&amp;lt;&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;24&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="w"&gt;        &lt;/span&gt;&lt;span class="k"&gt;if&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;start_conversion_spi&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;read_frame&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;|=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;START_CONVERSION&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="w"&gt;        &lt;/span&gt;&lt;span class="k"&gt;return&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;read_frame&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;|&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;generateCRC&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;read_frame&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="p"&gt;}&lt;/span&gt;
+
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="c1"&gt;// constant for readRaw functions to cut outbound CRC calculation time.&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="k"&gt;constexpr&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kt"&gt;uint32_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;X_READ_FRAME_NOSTART&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;generateReadFrame&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;X_CH_RESULT&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nb"&gt;false&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="k"&gt;constexpr&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kt"&gt;uint32_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;X_READ_FRAME_START&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;generateReadFrame&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;X_CH_RESULT&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nb"&gt;true&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="k"&gt;constexpr&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kt"&gt;uint32_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;Y_READ_FRAME_NOSTART&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;generateReadFrame&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;Y_CH_RESULT&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nb"&gt;false&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="k"&gt;constexpr&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kt"&gt;uint32_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;Y_READ_FRAME_START&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;generateReadFrame&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;Y_CH_RESULT&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nb"&gt;true&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="k"&gt;constexpr&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kt"&gt;uint32_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;Z_READ_FRAME_NOSTART&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;generateReadFrame&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;Z_CH_RESULT&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nb"&gt;false&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="k"&gt;constexpr&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="kt"&gt;uint32_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;Z_READ_FRAME_START&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;generateReadFrame&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;Z_CH_RESULT&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nb"&gt;true&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt;&lt;/pre&gt;
+&lt;p&gt;Defining the &lt;code&gt;constexpr&lt;/code&gt; variables outside of the class definition introduces a new problem: it can't use private class functions.
+Therefore, I moved the two private functions &lt;code&gt;generateCRC()&lt;/code&gt; and &lt;code&gt;generateReadFrame()&lt;/code&gt; to an empty namespace in the &lt;code&gt;.cpp&lt;/code&gt; file.
+This makes these functions only visible in this &lt;code&gt;.cpp&lt;/code&gt; file and other files cannot use them, emulating a private function.&lt;/p&gt;
+&lt;p&gt;I defined two &lt;code&gt;constexpr&lt;/code&gt; variables for each axis, with and without starting a conversion at the end of the SPI command.
+This way, we can rewrite the original read functions with an if statement and choose the correct constant to send as the SPI command.
+I also put the remaining parts inside &lt;code&gt;readRegister()&lt;/code&gt; in a new function called &lt;code&gt;readWithFrame()&lt;/code&gt;, since it will be used in four functions now.&lt;/p&gt;
+&lt;pre class="m-code"&gt;&lt;span class="kt"&gt;uint16_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;TMAG5170::readWithFrame&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="kt"&gt;uint32_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;frame&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="kt"&gt;uint32_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;received_frame&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="k"&gt;do&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;
+&lt;span class="w"&gt;        &lt;/span&gt;&lt;span class="n"&gt;received_frame&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;exchangeFrame&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;frame&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="k"&gt;while&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;checkCRC&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;received_frame&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;!=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;0&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="n"&gt;received_frame&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;gt;&amp;gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;8&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;&lt;span class="w"&gt;               &lt;/span&gt;&lt;span class="c1"&gt;// extract the middle two bytes for the register content&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="n"&gt;received_frame&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;&amp;amp;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mh"&gt;0xffff&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="kt"&gt;uint16_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;register_content&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="kt"&gt;uint16_t&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="n"&gt;received_frame&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="k"&gt;return&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;register_content&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt;
+
+&lt;span class="kt"&gt;int16_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nf"&gt;TMAG5170::readXRaw&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="kt"&gt;bool&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;start_conversion_spi&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="kt"&gt;uint32_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;read_frame&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;start_conversion_spi&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;?&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;X_READ_FRAME_START&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;X_READ_FRAME_NOSTART&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="n"&gt;TMAG5170_registers&lt;/span&gt;&lt;span class="p"&gt;[&lt;/span&gt;&lt;span class="n"&gt;X_CH_RESULT&lt;/span&gt;&lt;span class="p"&gt;]&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;readWithFrame&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;read_frame&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+&lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="k"&gt;return&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;TMAG5170_registers&lt;/span&gt;&lt;span class="p"&gt;[&lt;/span&gt;&lt;span class="n"&gt;X_CH_RESULT&lt;/span&gt;&lt;span class="p"&gt;];&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt;&lt;/pre&gt;
+&lt;p&gt;Let's measure the timing with precomputed read commands on the oscilloscope.&lt;/p&gt;
+&lt;figure class="m-figure"&gt;
+&lt;img alt="Oscilloscope capture at 20 µs per division. Channel 1 is high for about 15 µs. Channel 2 goes high as channel 1 falls and stays high for about 23 µs." src="https://light655.github.io/data/gauss_meter/gauss_meter_speedup_scope_const_crc.webp" /&gt;
+&lt;figcaption&gt;A read with the precomputed command, followed by a read that still computes the CRC&lt;div class="m-figure-description"&gt;
+CH1 (yellow) is PB0, high during &lt;code&gt;readXRaw()&lt;/code&gt;, which sends the precomputed command: ~15 µs.
+CH2 (cyan) is PB1, high during &lt;code&gt;readYRaw()&lt;/code&gt;, which still computes the CRC at runtime: ~23 µs.&lt;/div&gt;
+&lt;/figcaption&gt;
+&lt;/figure&gt;
+&lt;p&gt;Using precomputed read commands, we saved 8 µs.
+Now, we can roll this out to the other two channels and measure the run time of the whole measurement routine.&lt;/p&gt;
+&lt;figure class="m-figure"&gt;
+&lt;img alt="Oscilloscope capture at 50 µs per division. Channel 1 has two pulses about 200 µs apart, each about 51 µs wide. Channel 2 has a pulse about 15 µs wide inside each channel 1 pulse." src="https://light655.github.io/data/gauss_meter/gauss_meter_speedup_scope_routine_after.webp" /&gt;
+&lt;figcaption&gt;The whole measurement routine after both speedups, at 5000 sps&lt;div class="m-figure-description"&gt;
+CH1 (yellow) is PB0, high during the whole measurement routine.
+CH2 (cyan) is PB1, high during &lt;code&gt;readYRaw()&lt;/code&gt;.
+The cursors measure the first routine: 54 µs.&lt;/div&gt;
+&lt;/figcaption&gt;
+&lt;/figure&gt;
+&lt;p&gt;The measurement routine now takes around 54 µs, well below 100 µs, which makes 10000 sps possible.
+To check for lost samples, I did a two-minute-long run at 10000 sps, and then used a script to check the time intervals between samples.
+After the first two, the samples were all 89 to 113 µs apart.
+This spread is due to the USB interrupt delaying when the firmware reads the time, causing jitter in the recorded timestamps.
+A lost sample would leave a gap of about 200 µs, so no samples were lost.&lt;/p&gt;
+&lt;p&gt;There is one more thing to fix though.
+The gap between the first two samples is longer than the rest.
+This is because the &amp;quot;first&amp;quot; sample is actually a leftover sample from the last run.&lt;/p&gt;
+&lt;p&gt;At the end of a run, the TMAG5170 isn't disabled immediately after the alert interrupt.
+Instead, it is disabled after reading the last sample, and it has already started the next conversion by then.
+Therefore, there is an extra alert interrupt, which makes &lt;code&gt;alert_flag = 1&lt;/code&gt; after the run ends.
+This stale &lt;code&gt;alert_flag&lt;/code&gt; is then picked up at the start of the next run, and the firmware reads the conversion results from the last run.&lt;/p&gt;
+&lt;figure class="m-figure"&gt;
+&lt;img alt="Oscilloscope capture at 200 µs per division, showing the start of a run. Channel 1 is low, then pulses high for about 50 µs. The next pulse starts about 230 µs after the first, and the rest follow about 101 µs apart. Channel 2 has a pulse about 15 µs wide inside each channel 1 pulse." src="https://light655.github.io/data/gauss_meter/gauss_meter_speedup_scope_stale_flag.webp" /&gt;
+&lt;figcaption&gt;The start of a run at 10000 sps, with the stale &lt;code&gt;alert_flag&lt;/code&gt;&lt;div class="m-figure-description"&gt;
+CH1 (yellow) is PB0, high during the whole measurement routine.
+CH2 (cyan) is PB1, high during &lt;code&gt;readYRaw()&lt;/code&gt;.
+The cursors measure the gap between the first two samples: 232 µs.&lt;/div&gt;
+&lt;/figcaption&gt;
+&lt;/figure&gt;
+&lt;p&gt;To fix this, we need to reset the &lt;code&gt;alert_flag&lt;/code&gt; just after enabling the TMAG5170 at the start of a run.
+This way, we ensure that the &lt;code&gt;alert_flag&lt;/code&gt; comes from a conversion that belongs to this run.&lt;/p&gt;
+&lt;pre class="m-code"&gt;&lt;span class="n"&gt;myTMAG&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;enableMagneticChannel&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nb"&gt;true&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nb"&gt;true&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nb"&gt;true&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+&lt;span class="n"&gt;myTMAG&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;setOperatingMode&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;OPERATING_MODE_ActiveMeasureMode&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+&lt;span class="n"&gt;myTMAG&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;enableAlertOutput&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nb"&gt;true&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+&lt;span class="hll"&gt;&lt;span class="n"&gt;alert_flag&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;0&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;&lt;span class="w"&gt;     &lt;/span&gt;&lt;span class="c1"&gt;// clear the stale flag from the last run&lt;/span&gt;
+&lt;/span&gt;
+&lt;span class="kt"&gt;uint32_t&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;t0&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;GetMicros&lt;/span&gt;&lt;span class="p"&gt;();&lt;/span&gt;&lt;/pre&gt;
+&lt;figure class="m-figure"&gt;
+&lt;img alt="The same capture after the fix. Channel 1 is low, then pulses high for about 52 µs every 101 µs, starting from the first pulse. Channel 2 has a pulse about 16 µs wide inside each channel 1 pulse." src="https://light655.github.io/data/gauss_meter/gauss_meter_speedup_scope_stale_flag_fixed.webp" /&gt;
+&lt;figcaption&gt;The start of a run at 10000 sps, after clearing &lt;code&gt;alert_flag&lt;/code&gt;&lt;div class="m-figure-description"&gt;
+Same channels as above.
+The cursors measure the gap between the first two samples: 100 µs.&lt;/div&gt;
+&lt;/figcaption&gt;
+&lt;/figure&gt;
+&lt;p&gt;By rewriting the SPI transfer with direct register access and precomputing the outbound CRC, we reduced the run time of a measurement routine to about 54 µs, and unlocked 10000 sps 3D magnetic field logging.
+The latest version of the STM32 firmware and the Python GUI client can be found on the &lt;a href="https://github.com/light655/USB-3D-Gauss-Meter/releases"&gt;GitHub release page&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;The timestamps still have some jitter due to the USB interrupts.
+I will look into that in part 3.&lt;/p&gt;
+&lt;/section&gt;
+&lt;/section&gt;
+&lt;section id="references"&gt;
+&lt;h2&gt;References&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a href="https://light655.github.io/Blog/gauss_meter_speedup_1.html"&gt;Part 1&lt;/a&gt; of this post, about profiling and double buffering.&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://www.ti.com/product/TMAG5170"&gt;TMAG5170 product page&lt;/a&gt;, with the datasheet.
+The datasheet describes the 32-bit SPI frame and its CRC.
+I also wrote about the sensor in an &lt;a href="https://light655.github.io/Blog/TMAG5170.html"&gt;earlier post&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://www.st.com/resource/en/reference_manual/rm0008-stm32f101xx-stm32f102xx-stm32f103xx-stm32f105xx-and-stm32f107xx-advanced-armbased-32bit-mcus-stmicroelectronics.pdf"&gt;RM0008 reference manual for the STM32F103&lt;/a&gt;.
+The steps for disabling the SPI are described in section 25.3.8.&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://github.com/STMicroelectronics/cmsis-device-f1"&gt;CMSIS device header for the STM32F1&lt;/a&gt;, which defines the register names and bit masks.&lt;/li&gt;
+&lt;li&gt;cppreference: &lt;a href="https://en.cppreference.com/w/cpp/language/constexpr"&gt;constexpr specifier&lt;/a&gt; and &lt;a href="https://en.cppreference.com/w/cpp/language/namespace"&gt;Namespaces&lt;/a&gt;.
+The empty namespace is explained under &amp;quot;Unnamed namespaces&amp;quot;.&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://github.com/light655/USB-3D-Gauss-Meter"&gt;USB 3D Gauss Meter GitHub repository&lt;/a&gt;.
+The changes in this post include &lt;a href="https://github.com/light655/USB-3D-Gauss-Meter/commit/1f1f686"&gt;precomputing the X read command&lt;/a&gt; and &lt;a href="https://github.com/light655/USB-3D-Gauss-Meter/commit/f51b9c1b012d44186ff22714ed0643db79a261c9"&gt;clearing the stale alert_flag&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/section&gt;
+</content><category term="Blog"></category><category term="STM32"></category><category term="TMAG5170"></category></entry><entry><title>Making the USB 3D Gauss Meter faster, part 1: profiling and double buffering</title><link href="https://light655.github.io/Blog/gauss_meter_speedup_1.html" rel="alternate"></link><published>2026-12-17T00:00:00+08:00</published><updated>2026-12-24T00:00:00+08:00</updated><author><name>Liang-Yu Chen</name></author><id>tag:light655.github.io,2026-12-17:/Blog/gauss_meter_speedup_1.html</id><summary type="html">&lt;p&gt;Earlier this year, I made the &lt;a href="https://light655.github.io/Product/gauss_meter.html"&gt;USB 3D Gauss Meter&lt;/a&gt;.
 It measures the magnetic field on the x, y and z axes with a Texas Instruments &lt;a href="https://www.ti.com/product/TMAG5170"&gt;TMAG5170&lt;/a&gt; Hall effect sensor, and logs the measurement results directly to a computer.
 I built this around an STM32F103 MCU and wrote firmware with HAL libraries.
 The TMAG5170 can measure the 3D magnetic field at up to 10000 samples per second (sps), but my firmware was capped at 2500 sps in the first release.
@@ -29,13 +323,13 @@ SWD debugging is not used here, because I need the firmware to run at full speed
 &lt;h2&gt;How the code works&lt;/h2&gt;
 &lt;p&gt;Before we start testing, let's look at how the firmware works.&lt;/p&gt;
 &lt;p&gt;After being signalled by the host computer to start measuring, the firmware puts the TMAG5170 into continuous measurement mode.
-The Hall sensor runs at the selected sampling rate and raises an interrupt each time a measurement is completed.
+The Hall sensor runs at the selected sampling rate and raises an interrupt each time a conversion is completed.
 The measurement loop waits for this interrupt and then reads the measurement data from the TMAG5170 into an array.
-The firmware accumulates 64 measurements and sends them over USB in one batch.
+The firmware accumulates 64 samples and sends them over USB in one batch.
 Each USB packet has some overhead: the first and last few bytes are not data bytes.
 Thus, sending the data in batches reduces the number of transfers and packet overhead, and more of the USB bandwidth carries measurement data.&lt;/p&gt;
 &lt;figure class="m-figure"&gt;
-&lt;img alt="Flowchart of the measurement loop. The loop waits for an interrupt from the TMAG5170, reads the sensor, and repeats until 64 measurements are stored, then sends the batch over USB and starts again." src="https://light655.github.io/data/gauss_meter/gauss-meter-loop.webp" /&gt;
+&lt;img alt="Flowchart of the measurement loop. The loop waits for an interrupt from the TMAG5170, reads the sensor, and repeats until 64 samples are stored, then sends the batch over USB and starts again." src="https://light655.github.io/data/gauss_meter/gauss-meter-loop.webp" /&gt;
 &lt;figcaption&gt;The measurement loop in the firmware&lt;/figcaption&gt;
 &lt;/figure&gt;
 &lt;/section&gt;
@@ -140,7 +434,7 @@ BSRR is described in the GPIO chapter of the &lt;a href="https://www.st.com/reso
 &lt;span class="cp"&gt;#endif&lt;/span&gt;&lt;/pre&gt;
 &lt;p&gt;Then, I put the macros around the sections of code that I'm interested in.
 PB0 is set high for the whole measurement routine after the interrupt sets &lt;code&gt;alert_flag&lt;/code&gt;.
-PB1 is set high when 64 measurements have been collected and are about to be sent over USB.
+PB1 is set high when 64 samples have been collected and are about to be sent over USB.
 If you are interested in the testing code, that version of the file can be found on &lt;a href="https://github.com/light655/USB-3D-Gauss-Meter/blob/ea86a6420327c05d6e9ac2cf0d7ac96ba3e91341/firmware/gauss-meter-fwv2/Core/Src/app_main.cpp"&gt;GitHub&lt;/a&gt;.&lt;/p&gt;
 &lt;pre class="m-code"&gt;&lt;span class="kt"&gt;int&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;i&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;0&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
 &lt;span class="kt"&gt;int&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;index&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
@@ -199,9 +493,9 @@ So, to make the firmware fast enough to reach 10000 sps, we need to optimise two
 &lt;h2&gt;Double buffering: throwing away memcpy()&lt;/h2&gt;
 &lt;p&gt;&lt;code&gt;memcpy()&lt;/code&gt; is redundant in the firmware, because it only copies data from one array (&lt;code&gt;frames&lt;/code&gt;) to another (&lt;code&gt;usb_tx_buf&lt;/code&gt;).
 The reason behind having two arrays is that the content of &lt;code&gt;usb_tx_buf&lt;/code&gt; is copied into the USB peripheral in 64-byte chunks when a USB interrupt is raised.
-If the firmware directly writes new measurements to it during sending, it may overwrite data that hasn't been copied into the USB peripheral.&lt;/p&gt;
+If the firmware directly writes new samples to it during sending, it may overwrite data that hasn't been copied into the USB peripheral.&lt;/p&gt;
 &lt;p&gt;So, we still need two arrays, but we don't need to copy the data between them.
-Once a batch is full, we swap their roles: send the first array over USB and write new measurements to the second array.
+Once a batch is full, we swap their roles: send the first array over USB and write new samples to the second array.
 The key here is that we swap their roles instead of moving data from the first array to the second.
 This is called &lt;a href="https://en.wikipedia.org/wiki/Multiple_buffering"&gt;double buffering&lt;/a&gt;.&lt;/p&gt;
 &lt;p&gt;To make this possible, I created a structure &lt;code&gt;usb_batch&lt;/code&gt; to hold each batch.
@@ -219,11 +513,11 @@ Also, Claude suggested making everything 4-byte aligned so that writing data int
 
 &lt;span class="k"&gt;static&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="k"&gt;struct&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="nc"&gt;usb_batch&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;batches&lt;/span&gt;&lt;span class="p"&gt;[&lt;/span&gt;&lt;span class="mi"&gt;2&lt;/span&gt;&lt;span class="p"&gt;];&lt;/span&gt;
 &lt;span class="w"&gt;    &lt;/span&gt;&lt;span class="c1"&gt;// two batches to prevent writing and reading at the same time&lt;/span&gt;&lt;/pre&gt;
-&lt;p&gt;&lt;code&gt;measure_frame&lt;/code&gt; is a union of a structure with a char array that holds one measurement, and &lt;code&gt;batches&lt;/code&gt; holds the two structures that we're going to write measurements to and send data from.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;measure_frame&lt;/code&gt; is a union of a structure with a char array that holds one sample, and &lt;code&gt;batches&lt;/code&gt; holds the two structures that we're going to write samples to and send data from.&lt;/p&gt;
 &lt;p&gt;We can then use a variable &lt;code&gt;which_batch&lt;/code&gt; to record which batch we are currently writing to.
-During the measurement, we write the data read from the TMAG5170 directly to the batch indicated with &lt;code&gt;which_batch&lt;/code&gt;.
+During a run, we write the data read from the TMAG5170 directly to the batch indicated with &lt;code&gt;which_batch&lt;/code&gt;.
 When the batch is full, we call &lt;code&gt;CDC_Transmit_FS()&lt;/code&gt; to start sending it over USB, and then switch to the other batch by &lt;code&gt;which_batch ^= 1&lt;/code&gt;.
-The next measurements will be written to the other batch, and the data being sent over USB won't be corrupted.&lt;/p&gt;
+The next samples will be written to the other batch, and the data being sent over USB won't be corrupted.&lt;/p&gt;
 &lt;pre class="m-code"&gt;&lt;span class="kt"&gt;int&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;i&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;0&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
 &lt;span class="kt"&gt;int&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;index&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
 &lt;span class="kt"&gt;int&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="n"&gt;which_batch&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="w"&gt; &lt;/span&gt;&lt;span class="mi"&gt;0&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
@@ -266,21 +560,30 @@ The next measurements will be written to the other batch, and the data being sen
 &lt;span class="p"&gt;}&lt;/span&gt;&lt;/pre&gt;
 &lt;p&gt;We use the oscilloscope to measure how long the whole measurement routine and the code that initiates the USB transmission take.&lt;/p&gt;
 &lt;figure class="m-figure"&gt;
-&lt;img alt="Oscilloscope capture at 200 µs per division. Channel 1 pulses high about every 200 µs, one pulse per sample, with a measured width of 106 µs. Channel 2 shows only a narrow pulse about 12 µs wide at the trigger point where a batch is sent. Cursors measure 118 µs across a wider channel 1 pulse just after the send." src="https://light655.github.io/data/gauss_meter/gauss_meter_speedup_scope_double_buffer.webp" /&gt;
+&lt;img alt="Oscilloscope capture at 200 µs per division. Channel 1 pulses high about every 200 µs, one pulse per sample. Most pulses are about 96 µs wide. The pulse at the trigger point, where a batch is sent, is about 106 µs wide, and the four after it are about 118 µs wide. Channel 2 shows a single narrow pulse at the trigger point, and the measurement panel reads its width as 10.06 µs." src="https://light655.github.io/data/gauss_meter/gauss_meter_speedup_scope_double_buffer.webp" /&gt;
 &lt;figcaption&gt;Sampling at 5000 sps with double buffering&lt;div class="m-figure-description"&gt;
 CH1 (yellow) is PB0, high during the whole measurement routine after the interrupt.
 CH2 (cyan) is PB1, high while the batch transmission is started.&lt;/div&gt;
 &lt;/figcaption&gt;
 &lt;/figure&gt;
-&lt;p&gt;We can see that starting the transmission (cyan) now takes about 12 µs, and the whole measurement routine (yellow) takes just over 100 µs.&lt;/p&gt;
+&lt;figure class="m-figure"&gt;
+&lt;img alt="Oscilloscope capture at 200 µs per division. Channel 1 pulses high about every 200 µs, one pulse per sample. Most pulses are about 96 µs wide, and the four after a batch send are wider, up to about 118 µs. Channel 2 shows a burst of narrow pulses, most about 10 µs wide and about 64 µs apart, lasting about 0.77 ms. Some of them fall inside the wider channel 1 pulses. The measurement panel reads a channel 1 width of 106 µs." src="https://light655.github.io/data/gauss_meter/gauss_meter_speedup_scope_USB_interrupts.webp" /&gt;
+&lt;figcaption&gt;Sampling at 5000 sps, measuring the USB interrupt&lt;div class="m-figure-description"&gt;
+CH1 (yellow) is PB0, high during the whole measurement routine.
+CH2 (cyan) is PB1, high during the USB interrupt.&lt;/div&gt;
+&lt;/figcaption&gt;
+&lt;/figure&gt;
+&lt;p&gt;The measurement routines are around 100 µs, with the first few after starting the USB transmission being slightly longer due to the USB interrupts.
+Starting the USB transmission now only takes about 10 µs, it took about 120 µs with &lt;code&gt;memcpy()&lt;/code&gt; previously.
+We are at the border of 10000 sps operation, we just need to tweak the measurement routine a little bit more.&lt;/p&gt;
 &lt;/section&gt;
 &lt;section id="summary"&gt;
 &lt;h2&gt;Summary&lt;/h2&gt;
 &lt;p&gt;We've created a profiling build preset based on the release preset, and generated GPIO pulses to measure the timing of the code.
-Using double buffering, we removed &lt;code&gt;memcpy()&lt;/code&gt; and shortened the extra time at the end of a batch from about 120 µs to about 12 µs.
+Using double buffering, we removed &lt;code&gt;memcpy()&lt;/code&gt; and shortened the extra time at the end of a batch from about 120 µs to about 10 µs.
 With the compiler optimisation in the release (and profile) presets, and the removal of the array copying, each sample finishes within 200 µs when running at 5000 sps.&lt;/p&gt;
 &lt;p&gt;To get to 10000 sps, each measurement routine has to finish in less than 100 µs.
-In part 2, I'll shorten the measurement routine by speeding up the reads from the TMAG5170.&lt;/p&gt;
+In &lt;a href="https://light655.github.io/Blog/gauss_meter_speedup_2.html"&gt;part 2&lt;/a&gt;, I'll shorten the measurement routine by speeding up the reads from the TMAG5170.&lt;/p&gt;
 &lt;/section&gt;
 &lt;section id="references"&gt;
 &lt;h2&gt;References&lt;/h2&gt;

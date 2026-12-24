@@ -47,6 +47,24 @@
       </div>
       <article>
         <header>
+          <h1><a href="https://light655.github.io/Blog/gauss_meter_speedup_2.html" rel="bookmark" title="Permalink to Making the USB 3D Gauss Meter faster, part 2: faster TMAG5170 reads">
+            <time class="m-date" datetime="2026-12-24T00:00:00+08:00">
+              Dec <span class="m-date-day">24</span> 2026
+            </time>
+            Making the USB 3D Gauss Meter faster, part 2: faster TMAG5170 reads
+          </a></h1>
+              <p>In <a href="https://light655.github.io/Blog/gauss_meter_speedup_1.html">part 1</a>, I set up a way to measure the timing of the USB 3D Gauss Meter's firmware and removed an unnecessary copy of the measurement data.
+          Each measurement routine still takes about 100 µs, we need more margin to reliably operate at 10000 samples per second (sps).
+          In this part, I speed up the reads from the TMAG5170.</p>
+              <img alt="" class="m-image" src= "https://light655.github.io/data/gauss_meter/gauss_meter_speedup_timing_breakdown.webp"/>
+        </header>
+        <footer>
+          <p>Posted by <a href="https://light655.github.io/author/liang-yu-chen.html">Liang-Yu Chen</a> on <time datetime="2026-12-24T00:00:00+08:00">Thu 24 December 2026</time> in <a href="https://light655.github.io/Blog/">Blog</a>. <span class="m-label m-success">updated <time datetime="2026-12-24T00:00:00+08:00">Thu 24 December 2026</time></span> Tags: <a href="https://light655.github.io/tag/stm32.html">STM32</a>, <a href="https://light655.github.io/tag/tmag5170.html">TMAG5170</a>.</p>
+        </footer>
+        <div class="m-clearfix-l"></div>
+      </article>
+      <article>
+        <header>
           <h1><a href="https://light655.github.io/Blog/gauss_meter_speedup_1.html" rel="bookmark" title="Permalink to Making the USB 3D Gauss Meter faster, part 1: profiling and double buffering">
             <time class="m-date" datetime="2026-12-17T00:00:00+08:00">
               Dec <span class="m-date-day">17</span> 2026
@@ -62,7 +80,7 @@
               <img alt="" class="m-image" src= "https://light655.github.io/data/gauss_meter/gauss_meter_speedup_test_setup.webp"/>
         </header>
         <footer>
-          <p>Posted by <a href="https://light655.github.io/author/liang-yu-chen.html">Liang-Yu Chen</a> on <time datetime="2026-12-17T00:00:00+08:00">Thu 17 December 2026</time> in <a href="https://light655.github.io/Blog/">Blog</a>. <span class="m-label m-success">updated <time datetime="2026-12-17T00:00:00+08:00">Thu 17 December 2026</time></span> Tags: <a href="https://light655.github.io/tag/stm32.html">STM32</a>, <a href="https://light655.github.io/tag/tmag5170.html">TMAG5170</a>.</p>
+          <p>Posted by <a href="https://light655.github.io/author/liang-yu-chen.html">Liang-Yu Chen</a> on <time datetime="2026-12-17T00:00:00+08:00">Thu 17 December 2026</time> in <a href="https://light655.github.io/Blog/">Blog</a>. <span class="m-label m-success">updated <time datetime="2026-12-24T00:00:00+08:00">Thu 24 December 2026</time></span> Tags: <a href="https://light655.github.io/tag/stm32.html">STM32</a>, <a href="https://light655.github.io/tag/tmag5170.html">TMAG5170</a>.</p>
         </footer>
         <div class="m-clearfix-l"></div>
       </article>
@@ -111,7 +129,7 @@
       <h3>Tag cloud</h3>
       <ul class="m-tagcloud">
         <li class="m-tag-2"><a href="https://light655.github.io/tag/arduino.html">Arduino</a></li>
-        <li class="m-tag-4"><a href="https://light655.github.io/tag/breadboard.html">Breadboard</a></li>
+        <li class="m-tag-3"><a href="https://light655.github.io/tag/breadboard.html">Breadboard</a></li>
         <li class="m-tag-3"><a href="https://light655.github.io/tag/debugging.html">Debugging</a></li>
         <li class="m-tag-3"><a href="https://light655.github.io/tag/kicad.html">KiCad</a></li>
         <li class="m-tag-3"><a href="https://light655.github.io/tag/logic-ic.html">Logic IC</a></li>
