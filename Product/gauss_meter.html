@@ -62,12 +62,24 @@ There is a Python GUI client to show and log the measurements on your computer s
 All of the hardware design, firmware and Python client source code are available on <a href="https://github.com/light655/USB-3D-Gauss-Meter/">Github</a>.
 A setup and demo video is available <a href="https://www.youtube.com/watch?v=kCA1quN0qew">here</a>.</p>
 <img class="m-image" src="https://light655.github.io/data/gauss_meter/cover_new.webp" />
+<aside class="m-note m-danger">
+<h3>Wrong readings on the 150 mT and 300 mT ranges in client v2.0.0</h3>
+<p>The v2.0.0 Python GUI client swapped the 150 mT and 300 mT ranges, both on the screen and in the saved CSV files.
+The 75 mT range is not affected.
+Please update to the <a href="https://github.com/light655/USB-3D-Gauss-Meter/releases/tag/v2.1.0">v2.1.0 client</a>, which fixes this on every meter without a firmware update.</p>
+<p>To correct data that was logged with the v2.0.0 client:</p>
+<ul>
+<li>150 mT range: multiply the readings by 2.</li>
+<li>300 mT range: divide the readings by 2.
+Fields above 150 mT were cut off and can't be recovered.</li>
+</ul>
+</aside>
 <section id="python-gui-client-setup">
 <h2>Python GUI client setup</h2>
 <section id="for-users-with-python-installed-on-their-computers">
 <h3>For users with Python installed on their computers:</h3>
-<p>The Python script of the Python GUI client can be downloaded from the <a href="https://github.com/light655/USB-3D-Gauss-Meter/releases/tag/v2.0.0">Github Release Page</a>.
-The <code class="m-code">gauss-meter-python-gui-client-v2.0.0.zip</code> file contains the Python script and the list of required packages.
+<p>The Python script of the Python GUI client can be downloaded from the <a href="https://github.com/light655/USB-3D-Gauss-Meter/releases/tag/v2.1.0">Github Release Page</a>.
+The <code class="m-code">gauss-meter-python-gui-client-v2.1.0.zip</code> file contains the Python script and the list of required packages.
 This is intended for users who have Python already installed on their computers.</p>
 <p>The Python GUI client requires Pyside6 and pyserial packages to run.
 You can install them with pip.</p>
@@ -78,26 +90,29 @@ You can install them with pip.</p>
 <section id="for-windows-users-without-python">
 <h3>For Windows users without Python:</h3>
 <p>I compiled the Python GUI client with <a href="https://nuitka.net/">Nuitka</a> for Windows x86 systems.
-The compiled binaries can be downloaded from the <a href="https://github.com/light655/USB-3D-Gauss-Meter/releases/tag/v2.0.0">Github Release Page</a>.
-The <code class="m-code">gauss-meter-windows-compiled-v2.0.0.zip</code> file contains the compiled binaries for Windows x86 systems.
-This is intended for users who does not have Python on their computers.</p>
+The compiled binaries can be downloaded from the <a href="https://github.com/light655/USB-3D-Gauss-Meter/releases/tag/v2.1.0">Github Release Page</a>.
+The <code class="m-code">gauss-meter-windows-compiled-v2.1.0.zip</code> file contains the compiled binaries for Windows x86 systems.
+This is intended for users who do not have Python on their computers.</p>
 <p>Unzip the downloaded file and you can find <code class="m-code">gauss-meter-v2.exe</code>.
 Run this file to run the Python GUI client.</p>
 </section>
 </section>
 <section id="python-gui-client-usage">
 <h2>Python GUI client usage</h2>
+<aside class="m-note m-info">
+Please make sure to use Python GUI client v2.1.0 or later, as it fixes the swapped 150 mT and 300 mT ranges described above.</aside>
 <p>First, select the serial device.
 The USB 3D Gauss Meter should show up as STM32 Virtual ComPort.
 Next, you can select the measurement range.
 There are three options: 75mT, 150mT and 300mT.</p>
 <img class="m-image" src="https://light655.github.io/data/gauss_meter/python_client.webp" />
-<p>If you want to log to measured data, please check the &quot;Save results&quot; checkbox and select a file to save to.
+<p>If you want to log the measured data, please check the &quot;Save results&quot; checkbox and select a file to save to.
 By default, logging will stop after 1000 samples are taken.
 If you want longer logging length, you can enter the number of samples that you wish to log.
 There is no limitation to the number of logged samples, as long as your hard drive can fit the data.
 Next, select a sampling rate.
-In the current version, the maximum logging sampling rate is 2500 samples per second.</p>
+The maximum logging sampling rate is 10000 samples per second.
+Rates above 2500 samples per second need firmware v2.1.0, see <a href="#stm32-firmware">STM32 firmware</a>.</p>
 <img class="m-image" src="https://light655.github.io/data/gauss_meter/logged_data.webp" />
 <p>In logging mode, the program will produce a CSV file.
 There are four columns in the CSV file: time and magnetic field on the three axes.
@@ -106,20 +121,21 @@ The units are microseconds (us) and millitesla (mT) for time and magnetic field,
 <h3>Warning</h3>
 <p>The selected sampling rate is only an estimation.
 Slight difference in sampling rate is expected due to device variation of the TMAG5170 Hall sensor.
-Please use the timestamp provided by the logging firmware for more precise timing.</p>
+Please use the timestamp provided by the logging firmware for more precise timing.
+The timestamps can be up to about 11 µs late, because USB interrupts can delay when the firmware reads the time.</p>
 </aside>
 <p>To start logging or just displaying measured magnetic field on the screen, click the &quot;Start&quot; button.
-The program will stop logging when the set number of measurements is reached.
+The program will stop logging when the set number of samples is reached.
 In display mode, the TMAG5170 is set to 32x averaging mode and a measurement is taken around every 0.5 seconds.
 To force stop and change settings, you can click the &quot;Reset&quot; button.</p>
 </section>
 <section id="stm32-firmware">
 <h2>STM32 firmware</h2>
-<p>There are two versions of firmware currently.
-Please use version two firmware with version two Python client.
-The USB 3D Gauss Meter is loaded with the version two firmware when shipped.
-You need not flash it yourself.</p>
-<p>However, if you decide to hack around with the firmware (you are very welcomed to do so), you can upload it via the SWD headers.
+<p>USB 3D Gauss Meters shipped from December 2026 onwards have firmware v2.1.0, and they can log at up to 10000 sps with the v2.1.0 Python GUI client.
+Older meters work with the v2.1.0 client at up to 2500 samples per second.
+To log at 5000 or 10000 samples per second, you need to update the firmware to v2.1.0.
+The <code class="m-code">gauss-meter-firmware-v2.1.0.zip</code> file on the <a href="https://github.com/light655/USB-3D-Gauss-Meter/releases/tag/v2.1.0">Github Release Page</a> contains the compiled firmware and an example command for uploading it.</p>
+<p>To update the firmware, or if you decide to hack around with it (you are very welcome to do so), you can upload it via the SWD headers.
 You can use any SWD compatible debug probes, such as Raspberry Pi Picoprobe to program the STM32.
 The SWD headers are arranged in a zigzag footprint.
 This way, you can insert pin headers without soldering.</p>
@@ -130,8 +146,8 @@ In my setup, I used a Raspberry Pi Pico 2 with the Picoprobe firmware to upload 
 I power the USB 3D Gauss Meter from the USB type C port, so the 3.3V pin on the debug headers is not connected.</div>
 </figcaption>
 </figure>
-<p>The current firmware cannot run at the maximum speed of the TMAG5170 Hall effect sensor.
-I suspect this is due to the use of C++ in the firmware.</p>
+<p>The firmware can now run at the maximum speed of the TMAG5170 Hall effect sensor.
+I wrote about how I made it faster in <a href="https://light655.github.io/Blog/gauss_meter_speedup_1.html">part 1</a> and <a href="https://light655.github.io/Blog/gauss_meter_speedup_2.html">part 2</a> of a blog post.</p>
 </section>
 <section id="downloads">
 <h2>Downloads</h2>
@@ -147,7 +163,7 @@ I suspect this is due to the use of C++ in the firmware.</p>
 <p class="m-text-center"><a href="https://www.tindie.com/products/42058/?ref=offsite_badges&amp;utm_source=sellers_light655&amp;utm_medium=badges&amp;utm_campaign=badge_medium" data-goatcounter-click="tindie-gauss_meter"><img src="https://static.tindie.com/badges/tindie-mediums.png" alt="I sell on Tindie" width="150" height="78"></a></p></section>
 <!-- /content -->
       <footer>
-        <p>Posted by <a href="https://light655.github.io/author/liang-yu-chen.html">Liang-Yu Chen</a> on <time datetime="2026-03-26T00:00:00+08:00">Thu 26 March 2026</time> in <a href="https://light655.github.io/Product/">Product</a>. <span class="m-label m-success">updated <time datetime="2026-11-15T00:00:00+08:00">Sun 15 November 2026</time></span> Tags: <a href="https://light655.github.io/tag/stm32.html">STM32</a>, <a href="https://light655.github.io/tag/tmag5170.html">TMAG5170</a>.</p>
+        <p>Posted by <a href="https://light655.github.io/author/liang-yu-chen.html">Liang-Yu Chen</a> on <time datetime="2026-03-26T00:00:00+08:00">Thu 26 March 2026</time> in <a href="https://light655.github.io/Product/">Product</a>. <span class="m-label m-success">updated <time datetime="2026-12-24T00:00:00+08:00">Thu 24 December 2026</time></span> Tags: <a href="https://light655.github.io/tag/stm32.html">STM32</a>, <a href="https://light655.github.io/tag/tmag5170.html">TMAG5170</a>.</p>
       </footer>
     </article>
 <!--     <nav class="m-navpanel m-col-m-2">
