@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en" prefix="og: http://ogp.me/ns#">
+<head>
+  <meta charset="UTF-8" />
+  <title>Updating the USB 3D Gauss Meter firmware | light655</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:400,400i,600,600i%7CSource+Code+Pro:400,400i,600" />
+  <link rel="stylesheet" href="https://light655.github.io/static/m-dark.css" />
+  <link rel="canonical" href="https://light655.github.io/docs/usb-3d-gauss-meter/updating-the-firmware/" />
+  <link href="https://light655.github.io/feeds/all.atom.xml" type="application/atom+xml" rel="alternate" title="light655" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#cb4b16" />
+  <meta name="description" content="How to update the firmware of the USB 3D Gauss Meter with a Raspberry Pi Pico or an ST-LINK V2." />
+  <meta property="og:site_name" content="light655" />
+  <meta property="og:title" content="Updating the USB 3D Gauss Meter firmware" />
+  <meta name="twitter:title" content="Updating the USB 3D Gauss Meter firmware" />
+  <meta property="og:url" content="https://light655.github.io/docs/usb-3d-gauss-meter/updating-the-firmware/" />
+  <meta property="og:description" content="How to update the firmware of the USB 3D Gauss Meter with a Raspberry Pi Pico or an ST-LINK V2." />
+  <meta name="twitter:description" content="How to update the firmware of the USB 3D Gauss Meter with a Raspberry Pi Pico or an ST-LINK V2." />
+  <meta name="twitter:card" content="summary" />
+  <meta property="og:type" content="page" />
+  <script data-goatcounter="https://light655.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<header><nav id="navigation">
+  <div class="m-container">
+    <div class="m-row">
+      <a href="https://light655.github.io/" id="m-navbar-brand" class="m-col-t-9 m-col-m-none m-left-m">light655</a>
+      <a id="m-navbar-show" href="#navigation" title="Show navigation" class="m-col-t-3 m-hide-m m-text-right"></a>
+      <a id="m-navbar-hide" href="#" title="Hide navigation" class="m-col-t-3 m-hide-m m-text-right"></a>
+      <div id="m-navbar-collapse" class="m-col-t-12 m-show-m m-col-m-none m-right-m">
+        <div class="m-row">
+          <ol class="m-col-t-6 m-col-m-none">
+            <li><a href="https://light655.github.io/blab.html">Blab</a></li>
+            <li><a href="https://light655.github.io/Blog/">Blog</a></li>
+          </ol>
+          <ol class="m-col-t-6 m-col-m-none" start="3">
+            <li><a href="https://light655.github.io/docs/" id="m-navbar-current">Documentation</a></li>
+            <li><a href="https://light655.github.io/Product/">Product</a></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</nav></header>
+<main>
+<article>
+  <div class="m-container m-container-inflatable">
+    <div class="m-row">
+      <div class="m-col-l-10 m-push-l-1">
+        <h1>Updating the USB 3D Gauss Meter firmware</h1>
+<!-- content -->
+<p>This page shows how to update the firmware of the USB 3D Gauss Meter with a Raspberry Pi Pico or an ST-LINK.</p>
+<ul>
+<li><a href="https://light655.github.io/docs/usb-3d-gauss-meter/">USB 3D Gauss Meter user guide</a></li>
+<li><a href="https://github.com/light655/USB-3D-Gauss-Meter/releases/tag/v2.2.0">Download</a></li>
+</ul>
+<nav class="m-block m-default">
+<h3>Contents</h3>
+<ul>
+<li><a href="#firmware-changelog" id="toc-entry-1">Firmware changelog</a></li>
+<li><a href="#what-you-need" id="toc-entry-2">What you need</a></li>
+<li><a href="#opening-the-shell" id="toc-entry-3">Opening the shell</a></li>
+<li><a href="#connecting-the-pin-header" id="toc-entry-4">Connecting the pin header</a></li>
+<li><a href="#turning-the-pico-into-a-debug-probe" id="toc-entry-5">Turning the Pico into a debug probe</a></li>
+<li><a href="#wiring-the-pico" id="toc-entry-6">Wiring the Pico</a></li>
+<li><a href="#flashing-with-the-pico-on-windows" id="toc-entry-7">Flashing with the Pico on Windows</a></li>
+<li><a href="#flashing-with-the-pico-on-linux" id="toc-entry-8">Flashing with the Pico on Linux</a></li>
+<li><a href="#wiring-the-st-link" id="toc-entry-9">Wiring the ST-LINK</a></li>
+<li><a href="#flashing-with-stm32cubeprogrammer" id="toc-entry-10">Flashing with STM32CubeProgrammer</a></li>
+<li><a href="#checking-the-firmware-version" id="toc-entry-11">Checking the firmware version</a></li>
+<li><a href="#troubleshooting" id="toc-entry-12">Troubleshooting</a></li>
+</ul>
+</nav>
+<section id="firmware-changelog">
+<h2><a href="#toc-entry-1">Firmware changelog</a></h2>
+<table class="m-table">
+<thead>
+<tr><th>Version</th>
+<th>Released</th>
+<th>Changes</th>
+<th>Meters shipped with it</th>
+</tr>
+</thead>
+<tbody>
+<tr><td>v2.2.0</td>
+<td>December 2026</td>
+<td>More precise timestamps.
+They are measured by a hardware timer instead of software, which reduces timestamp jitter in the logged data.</td>
+<td>From December 2026</td>
+</tr>
+<tr><td>v2.1.0</td>
+<td>December 2026</td>
+<td>Added logging at 5000 and 10000 sps.
+Fixed the first sample sometimes being left over from the previous run.</td>
+<td>None</td>
+</tr>
+<tr><td>v2.0.0</td>
+<td>May 2026</td>
+<td>Logging at up to 2500 sps.</td>
+<td>Before December 2026</td>
+</tr>
+</tbody>
+</table>
+<p>I recommend using the v2.2.0 firmware, because it supports 10000 sps logging and has more precise timestamps.
+All v2 firmware works with the v2.1.0 and v2.2.0 clients.
+Logging at 5000 or 10000 sps needs firmware v2.1.0 or later.
+Don't use the v2.0.0 client with any firmware, because it swaps the 150 mT and 300 mT ranges and results in incorrect readings.</p>
+</section>
+<section id="what-you-need">
+<h2><a href="#toc-entry-2">What you need</a></h2>
+<p>The STM32F103 can't be updated over USB, so you'll need a Serial Wire Debug (SWD) probe to upload the firmware to the meter.
+You can use an ST-LINK by STMicroelectronics or build an SWD probe with a Raspberry Pi Pico / Pico 2.
+I recommend the Pico because it doesn't need an extra driver or an account to download the flashing software.</p>
+<table class="m-table">
+<thead>
+<tr><th>Item</th>
+<th>Raspberry Pi Pico or Pico 2</th>
+<th>ST-LINK</th>
+</tr>
+</thead>
+<tbody>
+<tr><td>Firmware</td>
+<td><a href="https://github.com/light655/USB-3D-Gauss-Meter/releases/tag/v2.2.0">gauss-meter-firmware-v2.2.0.zip</a></td>
+<td>The same file</td>
+</tr>
+<tr><td>Software</td>
+<td><a href="https://github.com/xpack-dev-tools/openocd-xpack/releases/latest">xPack OpenOCD</a> on Windows, or the <code>openocd</code> package on Linux</td>
+<td><a href="https://www.st.com/en/development-tools/stm32cubeprog.html">STM32CubeProgrammer</a>, which needs an ST account to download</td>
+</tr>
+<tr><td>Probe firmware</td>
+<td><a href="https://github.com/raspberrypi/debugprobe/releases/latest">debugprobe</a></td>
+<td>None</td>
+</tr>
+<tr><td>Cables</td>
+<td>A USB cable for the Pico, a USB-C cable for the meter and three female-to-female jumper wires</td>
+<td>A USB cable for the ST-LINK, a USB-C cable for the meter and three female-to-female jumper wires</td>
+</tr>
+<tr><td>Other parts</td>
+<td>A 4-pin 2.54 mm pin header and a screwdriver</td>
+<td>The same</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="opening-the-shell">
+<h2><a href="#toc-entry-3">Opening the shell</a></h2>
+<p>Before disassembling the meter, please unplug the USB cable.
+Remove the four screws and nuts with a screwdriver.
+The nuts may or may not come out of the bottom shell. You don't need to pull them out.
+Finally, the two halves of the shell can be removed from the PCB.</p>
+<figure class="m-figure">
+<img alt="A disassembled USB 3D Gauss Meter seen from above. From left to right: four screws, the top half of the black shell, the green circuit board, the bottom half of the shell, and four nuts." src="https://light655.github.io/data/gauss_meter/firmware_update_disassembled.webp" />
+<figcaption>The parts of the meter: four screws, the top half of the shell, the board, the bottom half of the shell and four nuts.</figcaption>
+</figure>
+</section>
+<section id="connecting-the-pin-header">
+<h2><a href="#toc-entry-4">Connecting the pin header</a></h2>
+<p>You will need three 2.54 mm female-to-female jumper wires and a 4-pin 2.54 mm pin header.
+Connect them together, leaving the pin closest to the USB connector empty.
+Plug the pin header into the zigzag holes on the PCB.
+It should hold in place, and you don't need to solder anything.</p>
+<figure class="m-figure">
+<img alt="The bottom half of the USB 3D Gauss Meter board, next to a 4-pin header. The four debug holes are on the right edge, in a slight zigzag. From top to bottom they are GND, SWCLK, SWDIO and 3V3. A black, a blue and a white wire are on the first three pins, and the fourth pin is empty." src="https://light655.github.io/data/gauss_meter/firmware_update_pin_header.webp" />
+<figcaption>The pin header lined up with the debug holes.
+Black is GND, blue is SWCLK and white is SWDIO.</figcaption>
+</figure>
+<p>The three wires should be connected to GND, SWCLK and SWDIO.
+The GND pin is the square pad furthest away from the USB connector.
+Please don't connect the 3V3 pin. The meter should be powered from the USB Type-C port during flashing.</p>
+</section>
+<section id="turning-the-pico-into-a-debug-probe">
+<h2><a href="#toc-entry-5">Turning the Pico into a debug probe</a></h2>
+<p>Download the debugprobe firmware from Raspberry Pi's GitHub repository. Make sure you download the correct version for your Pico.
+Hold the BOOTSEL button while plugging the USB cable into the Pico.
+The Pico should show up in the file explorer as a USB drive.
+Copy the .uf2 file into it.
+The Pico USB drive should automatically disconnect, and the LED should stay on.</p>
+<table class="m-table">
+<thead>
+<tr><th>Board</th>
+<th>Drive name</th>
+<th>File</th>
+</tr>
+</thead>
+<tbody>
+<tr><td>Pico</td>
+<td><code>RPI-RP2</code></td>
+<td><code>debugprobe_on_pico.uf2</code></td>
+</tr>
+<tr><td>Pico 2</td>
+<td><code>RP2350</code></td>
+<td><code>debugprobe_on_pico2.uf2</code></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="wiring-the-pico">
+<h2><a href="#toc-entry-6">Wiring the Pico</a></h2>
+<p>Unplug the Pico from the computer.
+Take the three jumper wires we previously connected to the meter, and connect them to the Pico according to the wiring table below.
+We will power the meter from the USB Type-C port, so don't connect the 3V3 pin on the pin header.
+After checking the wiring, plug both boards into the computer through their respective USB cables.</p>
+<table class="m-table">
+<thead>
+<tr><th>Meter</th>
+<th>Pico or Pico 2</th>
+</tr>
+</thead>
+<tbody>
+<tr><td>GND</td>
+<td>GND (pin 3)</td>
+</tr>
+<tr><td>SWCLK</td>
+<td>GP2 (pin 4)</td>
+</tr>
+<tr><td>SWDIO</td>
+<td>GP3 (pin 5)</td>
+</tr>
+<tr><td>3V3</td>
+<td>Leave it unconnected</td>
+</tr>
+</tbody>
+</table>
+<figure class="m-figure">
+<img alt="Two photos side by side. On the left is the meter's debug header, with a black wire on GND, a blue wire on SWCLK and a white wire on SWDIO. The 3V3 pin is marked &quot;Leave empty&quot;. On the right is the underside of a Raspberry Pi Pico 2, with the black wire on GND, the blue wire on GP2 and the white wire on GP3." src="https://light655.github.io/data/gauss_meter/firmware_update_pico_wiring.webp" />
+<figcaption>The wiring on the meter (left) and the Pico 2 (right, seen from below).</figcaption>
+</figure>
+</section>
+<section id="flashing-with-the-pico-on-windows">
+<h2><a href="#toc-entry-7">Flashing with the Pico on Windows</a></h2>
+<p>We will use OpenOCD to upload the firmware to the meter through the Pico.
+Download the Windows version of xPack OpenOCD from its <a href="https://github.com/xpack-dev-tools/openocd-xpack/releases/latest">GitHub release page</a>. The file name should end with <code>win32-x64.zip</code>.
+You will also need the <code>gauss-meter-firmware-v2.2.0.zip</code> file from the <a href="https://github.com/light655/USB-3D-Gauss-Meter/releases/tag/v2.2.0">GitHub Release Page</a>.
+Unzip both files. OpenOCD doesn't need to be installed.</p>
+<p>In the unzipped OpenOCD folder, there is another folder with a similar name, and you can find the <code>bin</code> folder inside it.
+Copy the <code>gauss-meter-firmware-v2.2.0.hex</code> file into the <code>bin</code> folder, so that it is next to <code>openocd.exe</code>.</p>
+<figure class="m-figure">
+<img alt="The bin folder of xPack OpenOCD in File Explorer. It contains gauss-meter-firmware-v2.1.0.hex, libftdi1.dll, libusb-1.0.dll and openocd.exe." src="https://light655.github.io/data/gauss_meter/firmware_update_openocd_folder.webp" />
+<figcaption>The firmware file next to <code>openocd.exe</code>.
+The picture shows v2.1.0.</figcaption>
+</figure>
+<p>Next, right-click an empty space in the <code>bin</code> folder and select &quot;Open in Terminal&quot;.
+Run the following command in the terminal to upload the firmware.</p>
+<pre class="m-code">.\openocd.exe -f interface/cmsis-dap.cfg -c &quot;transport select swd&quot; -f target/stm32f1x.cfg -c &quot;program gauss-meter-firmware-v2.2.0.hex verify reset exit&quot;</pre>
+<p>If the firmware is uploaded successfully, you should see <code>** Verified OK **</code> in the terminal.
+There may be a warning about adding an extra erase range, which is harmless and can be ignored.</p>
+<figure class="m-figure">
+<img alt="Command Prompt after running the OpenOCD command. The last lines are Programming Started, Programming Finished, Verify Started, Verified OK and Resetting Target." src="https://light655.github.io/data/gauss_meter/firmware_update_openocd_verified.webp" />
+<figcaption>A successful update in Command Prompt.
+The picture shows v2.1.0.</figcaption>
+</figure>
+</section>
+<section id="flashing-with-the-pico-on-linux">
+<h2><a href="#toc-entry-8">Flashing with the Pico on Linux</a></h2>
+<p>First, install OpenOCD with your package manager.
+On Debian and Ubuntu, you can install it with apt.</p>
+<pre class="m-code">sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>openocd</pre>
+<p>To use the Pico without root permissions, OpenOCD needs its udev rules.
+The packages on Debian, Ubuntu and Arch Linux already include them, so you can skip this step if you installed one of them.
+Otherwise, download the rules from OpenOCD's GitHub repository, copy them into <code>/etc/udev/rules.d/</code> and reload the udev rules.</p>
+<pre class="m-code">wget<span class="w"> </span>https://raw.githubusercontent.com/openocd-org/openocd/v0.12.0/contrib/60-openocd.rules
+sudo<span class="w"> </span>cp<span class="w"> </span><span class="m">60</span>-openocd.rules<span class="w"> </span>/etc/udev/rules.d/
+sudo<span class="w"> </span>udevadm<span class="w"> </span>control<span class="w"> </span>--reload-rules</pre>
+<p>After that, unplug the Pico and plug it back in for the rules to take effect.</p>
+<p>You will also need the <code>gauss-meter-firmware-v2.2.0.zip</code> file from the <a href="https://github.com/light655/USB-3D-Gauss-Meter/releases/tag/v2.2.0">GitHub Release Page</a>.
+Unzip it and open a terminal in the unzipped folder, where you can find the <code>gauss-meter-firmware-v2.2.0.hex</code> file.
+Run the following command in the terminal to upload the firmware.</p>
+<pre class="m-code">openocd<span class="w"> </span>-f<span class="w"> </span>interface/cmsis-dap.cfg<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;transport select swd&quot;</span><span class="w"> </span>-f<span class="w"> </span>target/stm32f1x.cfg<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;program gauss-meter-firmware-v2.2.0.hex verify reset exit&quot;</span></pre>
+<p>If the firmware is uploaded successfully, you should see <code>** Verified OK **</code> in the terminal.
+The meter should restart by itself, so you don't need to unplug it.</p>
+</section>
+<section id="wiring-the-st-link">
+<h2><a href="#toc-entry-9">Wiring the ST-LINK</a></h2>
+<p>If you are using an ST-LINK, connect the wires to the pins with the same names as on the meter.
+Please check the pinout of your ST-LINK and wire it accordingly.</p>
+<table class="m-table">
+<thead>
+<tr><th>Meter</th>
+<th>ST-LINK V2</th>
+</tr>
+</thead>
+<tbody>
+<tr><td>GND</td>
+<td>GND</td>
+</tr>
+<tr><td>SWCLK</td>
+<td>SWCLK</td>
+</tr>
+<tr><td>SWDIO</td>
+<td>SWDIO</td>
+</tr>
+<tr><td>3V3</td>
+<td>Leave it unconnected</td>
+</tr>
+</tbody>
+</table>
+<figure class="m-figure">
+<img alt="A blue USB stick labelled ST-LINK V2, with its pin names printed on the case. A blue, a white and a black wire are connected to it." src="https://light655.github.io/data/gauss_meter/firmware_update_stlink_wiring.webp" />
+<figcaption>My ST-LINK V2 clone.
+Blue is SWCLK, white is SWDIO and black is GND.</figcaption>
+</figure>
+</section>
+<section id="flashing-with-stm32cubeprogrammer">
+<h2><a href="#toc-entry-10">Flashing with STM32CubeProgrammer</a></h2>
+<p>STM32CubeProgrammer can be downloaded from <a href="https://www.st.com/en/development-tools/stm32cubeprog.html">ST's website</a>, and you will need an ST account to download it.
+Install the ST-LINK driver along with it, because Windows can't use the ST-LINK without the driver.
+You will also need the <code>gauss-meter-firmware-v2.2.0.zip</code> file from the <a href="https://github.com/light655/USB-3D-Gauss-Meter/releases/tag/v2.2.0">GitHub Release Page</a>.
+Unzip it and you can find the <code>gauss-meter-firmware-v2.2.0.hex</code> file.</p>
+<p>After plugging both the ST-LINK and the meter into the computer, open STM32CubeProgrammer.
+Select &quot;ST-LINK&quot; in the top right corner, and make sure that the port is set to &quot;SWD&quot;.
+Then, click the &quot;Connect&quot; button.</p>
+<figure class="m-figure">
+<img alt="STM32CubeProgrammer before connecting. ST-LINK is selected at the top right next to the Connect button, and the port below it is set to SWD." src="https://light655.github.io/data/gauss_meter/firmware_update_stlink_connect.webp" />
+<figcaption>The settings before connecting.</figcaption>
+</figure>
+<p>Next, go to the &quot;Erasing &amp; Programming&quot; page, which is the second icon on the left.
+Click the &quot;Browse&quot; button and select the <code>gauss-meter-firmware-v2.2.0.hex</code> file.
+Check the &quot;Verify programming&quot; checkbox, and click the &quot;Start Programming&quot; button.
+Please don't click &quot;Full chip erase&quot; or &quot;Firmware upgrade&quot;. They are not needed for updating the meter.</p>
+<p>If the firmware is uploaded successfully, you should see &quot;Download verified successfully&quot; in the log.
+Finally, click the &quot;Disconnect&quot; button, then unplug the meter and plug it back in.
+The meter will not work with the Python GUI client until you do this.</p>
+<figure class="m-figure">
+<img alt="The Erasing and Programming page of STM32CubeProgrammer. The firmware file is selected and Verify programming is ticked. The last line of the log is Download verified successfully." src="https://light655.github.io/data/gauss_meter/firmware_update_stlink_verified.webp" />
+<figcaption>A successful update in STM32CubeProgrammer.
+The picture shows v2.1.0.</figcaption>
+</figure>
+</section>
+<section id="checking-the-firmware-version">
+<h2><a href="#toc-entry-11">Checking the firmware version</a></h2>
+<p>The firmware itself doesn't include a version number, so you'll need to look at the logged data to find out the firmware version.
+First, log 1000 samples at 10000 sps with the v2.2.0 client.
+Then, compute the time steps in the CSV file by subtracting the previous timestamp from each one.
+If the client throws a <em>Samples were lost</em> error and the time steps are much larger than 100 µs, the meter has v2.0.0 firmware.
+Find the longest and shortest time steps.
+With v2.2.0, they should be much closer together (see the table).</p>
+<table class="m-table">
+<thead>
+<tr><th>Firmware</th>
+<th>Time in the last row</th>
+<th>Shortest to longest step</th>
+</tr>
+</thead>
+<tbody>
+<tr><td>v2.2.0</td>
+<td>About 101000 µs</td>
+<td>100 to 102 µs</td>
+</tr>
+<tr><td>v2.1.0</td>
+<td>About 101000 µs</td>
+<td>About 89 to 113 µs</td>
+</tr>
+<tr><td>v2.0.0</td>
+<td>About 232000 µs</td>
+<td>About 221 to 401 µs</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="troubleshooting">
+<h2><a href="#toc-entry-12">Troubleshooting</a></h2>
+<table class="m-table">
+<thead>
+<tr><th>Problem</th>
+<th>What to try</th>
+</tr>
+</thead>
+<tbody>
+<tr><td>OpenOCD can't find a CMSIS-DAP device</td>
+<td>Use a USB cable that carries data, and copy the <code>.uf2</code> file again.</td>
+</tr>
+<tr><td><code>CMSIS-DAP command CMD_INFO failed</code></td>
+<td>Unplug the Pico and plug it back in.</td>
+</tr>
+<tr><td>The probe can't connect to the STM32</td>
+<td>Check that the meter is plugged in, that GND is connected, and that SWCLK and SWDIO aren't swapped.</td>
+</tr>
+<tr><td>OpenOCD can't open the <code>.hex</code> file</td>
+<td>Run the command in the folder with the <code>.hex</code> file.</td>
+</tr>
+<tr><td>Windows shows no driver for the ST-LINK</td>
+<td>Install the ST-LINK driver that comes with STM32CubeProgrammer.</td>
+</tr>
+<tr><td>The client shows an error after using STM32CubeProgrammer</td>
+<td>Press <em>Disconnect</em> in STM32CubeProgrammer, then unplug the meter and plug it back in.</td>
+</tr>
+<tr><td>The last row of the test is still at about 232000 µs</td>
+<td>Flash the meter again, and look for <code>** Verified OK **</code> or <code>Download verified successfully</code>.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<!-- /content -->
+      </div>
+    </div>
+  </div>
+</article>
+</main>
+<footer><nav>
+  <div class="m-container">
+    <div class="m-row">
+      <div class="m-col-l-10 m-push-l-1">
+        <p>light655. Powered by <a href="https://getpelican.com">Pelican</a> and <a href="https://mcss.mosra.cz">m.css</a>.
+        <a href="/feeds/all.atom.xml">Atom feed</a></p>
+      </div>
+    </div>
+  </div>
+</nav></footer>
+</body>
+</html>

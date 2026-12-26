@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en" prefix="og: http://ogp.me/ns#">
+<head>
+  <meta charset="UTF-8" />
+  <title>USB 3D Gauss Meter | light655</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:400,400i,600,600i%7CSource+Code+Pro:400,400i,600" />
+  <link rel="stylesheet" href="https://light655.github.io/static/m-dark.css" />
+  <link rel="canonical" href="https://light655.github.io/docs/usb-3d-gauss-meter/" />
+  <link href="https://light655.github.io/feeds/all.atom.xml" type="application/atom+xml" rel="alternate" title="light655" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#cb4b16" />
+  <meta name="description" content="How to install and use the USB 3D Gauss Meter client on Windows or with Python, log data to CSV, and update the STM32 firmware." />
+  <meta property="og:site_name" content="light655" />
+  <meta property="og:title" content="USB 3D Gauss Meter" />
+  <meta name="twitter:title" content="USB 3D Gauss Meter" />
+  <meta property="og:url" content="https://light655.github.io/docs/usb-3d-gauss-meter/" />
+  <meta property="og:description" content="User guide of the USB 3D Gauss Meter, covering the setup and usage of the Python GUI client." />
+  <meta name="twitter:description" content="User guide of the USB 3D Gauss Meter, covering the setup and usage of the Python GUI client." />
+  <meta name="twitter:card" content="summary" />
+  <meta property="og:type" content="page" />
+  <script data-goatcounter="https://light655.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<header><nav id="navigation">
+  <div class="m-container">
+    <div class="m-row">
+      <a href="https://light655.github.io/" id="m-navbar-brand" class="m-col-t-9 m-col-m-none m-left-m">light655</a>
+      <a id="m-navbar-show" href="#navigation" title="Show navigation" class="m-col-t-3 m-hide-m m-text-right"></a>
+      <a id="m-navbar-hide" href="#" title="Hide navigation" class="m-col-t-3 m-hide-m m-text-right"></a>
+      <div id="m-navbar-collapse" class="m-col-t-12 m-show-m m-col-m-none m-right-m">
+        <div class="m-row">
+          <ol class="m-col-t-6 m-col-m-none">
+            <li><a href="https://light655.github.io/blab.html">Blab</a></li>
+            <li><a href="https://light655.github.io/Blog/">Blog</a></li>
+          </ol>
+          <ol class="m-col-t-6 m-col-m-none" start="3">
+            <li><a href="https://light655.github.io/docs/" id="m-navbar-current">Documentation</a></li>
+            <li><a href="https://light655.github.io/Product/">Product</a></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</nav></header>
+<main>
+<article>
+  <div class="m-container m-container-inflatable">
+    <div class="m-row">
+      <div class="m-col-l-10 m-push-l-1">
+        <h1>USB 3D Gauss Meter</h1>
+<!-- content -->
+<p>A USB 3D Gauss Meter based on Texas Instruments' TMAG5170 Hall effect sensor.
+This page describes version 2.2.0 of the Python GUI client.</p>
+<img alt="Two USB 3D Gauss Meters. The left one has the top half of its shell removed, showing the green circuit board with the USB-C connector. The right one is fully assembled in a black shell. The Hall effect sensor is at the tip of the narrow end of the board." class="m-image" src="https://light655.github.io/data/gauss_meter/cover_new.webp" />
+<ul>
+<li><a href="https://light655.github.io/Product/gauss_meter.html">Product page</a></li>
+<li><a href="https://github.com/light655/USB-3D-Gauss-Meter/releases/tag/v2.2.0">Download</a></li>
+<li><a href="https://light655.github.io/docs/usb-3d-gauss-meter/updating-the-firmware/">Updating the firmware</a></li>
+<li><a href="https://github.com/light655/USB-3D-Gauss-Meter">GitHub repository</a></li>
+</ul>
+<nav class="m-block m-default">
+<h3>Contents</h3>
+<ul>
+<li><a href="#python-gui-client-setup" id="toc-entry-1">Python GUI client setup</a><ul>
+<li><a href="#for-users-with-python-installed-on-their-computers" id="toc-entry-2">For users with Python installed on their computers:</a></li>
+<li><a href="#for-windows-users-without-python" id="toc-entry-3">For Windows users without Python:</a></li>
+</ul>
+</li>
+<li><a href="#python-gui-client-usage" id="toc-entry-4">Python GUI client usage</a></li>
+<li><a href="#correcting-data-from-client-v2-0-0" id="toc-entry-5">Correcting data from client v2.0.0</a></li>
+</ul>
+</nav>
+<section id="python-gui-client-setup">
+<h2><a href="#toc-entry-1">Python GUI client setup</a></h2>
+<section id="for-users-with-python-installed-on-their-computers">
+<h3><a href="#toc-entry-2">For users with Python installed on their computers:</a></h3>
+<p>The Python script of the Python GUI client can be downloaded from the <a href="https://github.com/light655/USB-3D-Gauss-Meter/releases/tag/v2.2.0">Github Release Page</a>.
+The <code class="m-code">gauss-meter-python-gui-client-v2.2.0.zip</code> file contains the Python script and the list of required packages.
+This is intended for users who have Python already installed on their computers.</p>
+<p>The Python GUI client requires Pyside6 and pyserial packages to run.
+You can install them with pip.</p>
+<pre class="m-code">pip3<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt</pre>
+<p>Then, you can run the Python script to start the GUI client.</p>
+<pre class="m-code">python3<span class="w"> </span>gauss-meter-v2.py</pre>
+</section>
+<section id="for-windows-users-without-python">
+<h3><a href="#toc-entry-3">For Windows users without Python:</a></h3>
+<p>I compiled the Python GUI client with <a href="https://nuitka.net/">Nuitka</a> for Windows x86 systems.
+The compiled binaries can be downloaded from the <a href="https://github.com/light655/USB-3D-Gauss-Meter/releases/tag/v2.2.0">Github Release Page</a>.
+The <code class="m-code">gauss-meter-windows-compiled-v2.2.0.zip</code> file contains the compiled binaries for Windows x86 systems.
+This is intended for users who do not have Python on their computers.</p>
+<p>Unzip the downloaded file and you can find <code class="m-code">gauss-meter-v2.exe</code>.
+Run this file to run the Python GUI client.</p>
+</section>
+</section>
+<section id="python-gui-client-usage">
+<h2><a href="#toc-entry-4">Python GUI client usage</a></h2>
+<aside class="m-note m-info">
+Please make sure to use Python GUI client v2.1.0 or later, as it fixes the <a href="#correcting-data-from-client-v2-0-0">swapped 150 mT and 300 mT ranges</a>.</aside>
+<p>First, select the serial device.
+The USB 3D Gauss Meter should show up as STM32 Virtual ComPort.
+Next, you can select the measurement range.
+There are three options: 75mT, 150mT and 300mT.</p>
+<img alt="The Python GUI client window, with the serial device, measurement range, save file, number of measurements and sampling rate settings above the Start and Reset buttons. The measured Bx, By and Bz values in mT are shown at the bottom." class="m-image" src="https://light655.github.io/data/gauss_meter/python_client.webp" />
+<p>If you want to log the measured data, please check the &quot;Save results&quot; checkbox and select a file to save to.
+By default, logging will stop after 1000 samples are taken.
+If you want longer logging length, you can enter the number of samples that you wish to log.
+There is no limitation to the number of logged samples, as long as your hard drive can fit the data.
+Next, select a sampling rate.
+The maximum logging sampling rate is 10000 samples per second.
+Rates above 2500 samples per second need firmware v2.1.0 or later, see <a href="https://light655.github.io/docs/usb-3d-gauss-meter/updating-the-firmware/">Updating the firmware</a>.</p>
+<img alt="A logged CSV file opened in a text editor. The first line is time,Bx,By,Bz, and each following line is one sample." class="m-image" src="https://light655.github.io/data/gauss_meter/logged_data.webp" />
+<p>In logging mode, the program will produce a CSV file.
+There are four columns in the CSV file, as listed below.</p>
+<table class="m-table">
+<thead>
+<tr><th>Column</th>
+<th>Unit</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr><td><code>time</code></td>
+<td>µs</td>
+<td>Time since logging started. It restarts from 0 after about 71 minutes.</td>
+</tr>
+<tr><td><code>Bx</code></td>
+<td>mT</td>
+<td>Magnetic field on the x axis</td>
+</tr>
+<tr><td><code>By</code></td>
+<td>mT</td>
+<td>Magnetic field on the y axis</td>
+</tr>
+<tr><td><code>Bz</code></td>
+<td>mT</td>
+<td>Magnetic field on the z axis</td>
+</tr>
+</tbody>
+</table>
+<aside class="m-note m-danger">
+<h3>Warning</h3>
+<p>The selected sampling rate is only an estimation.
+Slight difference in sampling rate is expected due to device variation of the TMAG5170 Hall sensor.
+Please use the timestamp provided by the logging firmware for more precise timing.
+With firmware v2.1.0, the timestamps can be up to about 11 µs late, because USB interrupts can delay when the firmware reads the time.
+Firmware v2.2.0 measures the time with a hardware timer, so its timestamps are more precise.</p>
+</aside>
+<p>To start logging or just displaying measured magnetic field on the screen, click the &quot;Start&quot; button.
+The program will stop logging when the set number of samples is reached.
+If some samples are lost, the program shows an error and keeps logging.
+In display mode, the TMAG5170 is set to 32x averaging mode and a measurement is taken around every 0.5 seconds.
+To force stop and change settings, you can click the &quot;Reset&quot; button.</p>
+</section>
+<section id="correcting-data-from-client-v2-0-0">
+<h2><a href="#toc-entry-5">Correcting data from client v2.0.0</a></h2>
+<p>The v2.0.0 Python GUI client swapped the 150 mT and 300 mT ranges, both on the screen and in the saved CSV files.
+The 75 mT range is not affected.
+Client v2.1.0 and later fix this on every meter without a firmware update.</p>
+<p>To correct data that was logged with the v2.0.0 client:</p>
+<ul>
+<li>150 mT range: multiply the readings by 2.</li>
+<li>300 mT range: divide the readings by 2.
+Fields above 150 mT were cut off and can't be recovered.</li>
+</ul>
+</section>
+<!-- /content -->
+      </div>
+    </div>
+  </div>
+</article>
+</main>
+<footer><nav>
+  <div class="m-container">
+    <div class="m-row">
+      <div class="m-col-l-10 m-push-l-1">
+        <p>light655. Powered by <a href="https://getpelican.com">Pelican</a> and <a href="https://mcss.mosra.cz">m.css</a>.
+        <a href="/feeds/all.atom.xml">Atom feed</a></p>
+      </div>
+    </div>
+  </div>
+</nav></footer>
+</body>
+</html>

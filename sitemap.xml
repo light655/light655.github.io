@@ -2,6 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://light655.github.io/Blog/</loc></url>
   <url><loc>https://light655.github.io/Product/</loc></url>
+  <url><loc>https://light655.github.io/docs/pico-tmag5170/</loc></url>
   <url>
     <loc>https://light655.github.io/blab.html</loc>
   </url>
@@ -13,6 +14,12 @@
   </url>
   <url>
     <loc>https://light655.github.io/docs/pwl-waveform-editor/</loc>
+  </url>
+  <url>
+    <loc>https://light655.github.io/docs/usb-3d-gauss-meter/</loc>
+  </url>
+  <url>
+    <loc>https://light655.github.io/docs/usb-3d-gauss-meter/updating-the-firmware/</loc>
   </url>
   <url>
     <loc>https://light655.github.io/Blog/gauss_meter_speedup_2.html</loc>
@@ -40,7 +47,7 @@
   </url>
   <url>
     <loc>https://light655.github.io/Product/gauss_meter.html</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://light655.github.io/Blog/74hc595_testing_2.html</loc>
