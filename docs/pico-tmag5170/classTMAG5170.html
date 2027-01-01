@@ -8,6 +8,7 @@
   <link rel="icon" href="favicon-dark.png" type="image/png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#22272e" />
+  <script data-goatcounter="https://light655.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
 <header><nav id="navigation">
@@ -24,7 +25,7 @@
       <div id="m-navbar-collapse" class="m-col-t-12 m-show-m m-col-m-none m-right-m">
         <div class="m-row">
           <ol class="m-col-t-6 m-col-m-none">
-            <li><a href="pages.html">Example</a></li>
+            <li><a href="index.html#examples">Examples</a></li>
             <li><a href="classTMAG5170.html" id="m-navbar-current">TMAG5170</a></li>
           </ol>
           <ol class="m-col-t-6 m-col-m-none" start="3">
@@ -45,7 +46,7 @@
       <div class="m-col-l-10 m-push-l-1">
         <h1>
           TMAG5170 <span class="m-thin">class</span>
-          <div class="m-doc-include m-code m-inverted m-text-right"><span class="cp">#include</span> <a class="cpf" href="TMAG5170_8hpp.html">&lt;/home/light/Projects/pico-tmag5170/src/TMAG5170.hpp&gt;</a></div>
+          <div class="m-doc-include m-code m-inverted m-text-right"><span class="cp">#include</span> <a class="cpf" href="TMAG5170_8hpp.html">&lt;TMAG5170.hpp&gt;</a></div>
         </h1>
         <p>Class for <a href="classTMAG5170.html" class="m-doc">TMAG5170</a>.</p>
         <nav class="m-block m-default">
@@ -73,12 +74,12 @@
           <h2><a href="#pub-methods">Public functions</a></h2>
           <dl class="m-doc">
             <dt>
-              <span class="m-doc-wrap-bumper">void <a href="#a52122ed8d5097b81961cf5bd4c40bef3" class="m-doc">attachSPI</a>(</span><span class="m-doc-wrap">spi_inst_t* spi,
+              <span class="m-doc-wrap-bumper">void <a href="#a783f0cc298bb1e1c859d3197a6c8dba5" class="m-doc">attachSPI</a>(</span><span class="m-doc-wrap">spi_inst_t* spi,
               uint spi_sck_pin,
               uint spi_mosi_pin,
               uint spi_miso_pin,
               uint spi_cs_pin,
-              uint buadrate)</span>
+              uint baudrate)</span>
             </dt>
             <dd>Attach and initialise SPI on the Pico for <a href="classTMAG5170.html" class="m-doc">TMAG5170</a>.</dd>
             <dt>
@@ -110,7 +111,7 @@
             <dt>
               <span class="m-doc-wrap-bumper">auto <a href="#af1d4e1602a8aa12b6a2fe8cab6ec8a8b" class="m-doc">init</a>(</span><span class="m-doc-wrap">void) -&gt; <a href="TMAG5170_8hpp.html#a4405ce693a977fe443ef70919ab26096" class="m-doc">TMAG5170_<wbr />version</a></span>
             </dt>
-            <dd>Initialise <a href="classTMAG5170.html" class="m-doc">TMAG5170</a>, clear the CFG_REST bit and reads the version of the device.</dd>
+            <dd>Initialise <a href="classTMAG5170.html" class="m-doc">TMAG5170</a>, clear the CFG_RESET bit and reads the version of the device.</dd>
             <dt>
               <span class="m-doc-wrap-bumper">void <a href="#a9ae0366309119bfeb6049833bdabee80" class="m-doc">setOperatingMode</a>(</span><span class="m-doc-wrap">uint16_t operating_mode)</span>
             </dt>
@@ -179,14 +180,14 @@
         </section>
         <section>
           <h2>Function documentation</h2>
-          <section class="m-doc-details" id="a52122ed8d5097b81961cf5bd4c40bef3"><div>
+          <section class="m-doc-details" id="a783f0cc298bb1e1c859d3197a6c8dba5"><div>
             <h3>
-              <span class="m-doc-wrap-bumper">void TMAG5170::<wbr /></span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#a52122ed8d5097b81961cf5bd4c40bef3" class="m-doc-self">attachSPI</a>(</span><span class="m-doc-wrap">spi_inst_t* spi,
+              <span class="m-doc-wrap-bumper">void TMAG5170::<wbr /></span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#a783f0cc298bb1e1c859d3197a6c8dba5" class="m-doc-self">attachSPI</a>(</span><span class="m-doc-wrap">spi_inst_t* spi,
               uint spi_sck_pin,
               uint spi_mosi_pin,
               uint spi_miso_pin,
               uint spi_cs_pin,
-              uint buadrate)</span></span>
+              uint baudrate)</span></span>
             </h3>
             <p>Attach and initialise SPI on the Pico for <a href="classTMAG5170.html" class="m-doc">TMAG5170</a>.</p>
             <table class="m-table m-fullwidth m-flat">
@@ -215,7 +216,7 @@
                   <td>SPI CS GPIO pin number.</td>
                 </tr>
                 <tr>
-                  <td>buadrate</td>
+                  <td>baudrate</td>
                   <td>Baudrate in Hz. The <a href="classTMAG5170.html" class="m-doc">TMAG5170</a> supports up to 10 MHz SPI baudrate.</td>
                 </tr>
               </tbody>
@@ -358,7 +359,7 @@
             <h3>
               <span class="m-doc-wrap-bumper"><a href="TMAG5170_8hpp.html#a4405ce693a977fe443ef70919ab26096" class="m-doc">TMAG5170_<wbr />version</a> TMAG5170::<wbr /></span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#af1d4e1602a8aa12b6a2fe8cab6ec8a8b" class="m-doc-self">init</a>(</span><span class="m-doc-wrap">void)</span></span>
             </h3>
-            <p>Initialise <a href="classTMAG5170.html" class="m-doc">TMAG5170</a>, clear the CFG_REST bit and reads the version of the device.</p>
+            <p>Initialise <a href="classTMAG5170.html" class="m-doc">TMAG5170</a>, clear the CFG_RESET bit and reads the version of the device.</p>
             <table class="m-table m-fullwidth m-flat">
               <tfoot>
                 <tr>
